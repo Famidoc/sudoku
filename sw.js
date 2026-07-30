@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sudoku-pwa-cache-v44';
+const CACHE_NAME = 'sudoku-pwa-cache-v45';
 const urlsToCache = [
   './sudoku.html',
   './manifest.json'

@@ -1137,7 +1137,7 @@
 
         function createDailyTaskCardDOM(p, isToday) {
             const dailyDocId = 'daily_' + todayStrGlobal;
-            const isCompleted = userCompletedPuzzles.includes(p.id) || (p.id === dailyDocId && localStorage.getItem('daily_completed_date') === todayStrGlobal);
+            const isCompleted = localStorage.getItem('daily_task_done_' + todayStrGlobal + '_' + p.id) === 'true' || (p.id === dailyDocId && localStorage.getItem('daily_completed_date') === todayStrGlobal);
             const diff = assessDifficulty(p.board);
 
             let diffClass = 'diff-medium';
@@ -1203,7 +1203,7 @@
             const dailyDocId = 'daily_' + todayStrGlobal;
             let completedCount = 0;
             allTasks.forEach(p => {
-                const isComp = userCompletedPuzzles.includes(p.id) || (p.id === dailyDocId && localStorage.getItem('daily_completed_date') === todayStrGlobal);
+                const isComp = localStorage.getItem('daily_task_done_' + todayStrGlobal + '_' + p.id) === 'true' || (p.id === dailyDocId && localStorage.getItem('daily_completed_date') === todayStrGlobal);
                 if (isComp) completedCount++;
             });
 
@@ -1277,7 +1277,7 @@
 
             let uncompletedCount = 0;
             allTasks.forEach(p => {
-                const isComp = userCompletedPuzzles.includes(p.id) || (p.id === dailyDocId && localStorage.getItem('daily_completed_date') === todayStrGlobal);
+                const isComp = localStorage.getItem('daily_task_done_' + todayStrGlobal + '_' + p.id) === 'true' || (p.id === dailyDocId && localStorage.getItem('daily_completed_date') === todayStrGlobal);
                 if (!isComp) uncompletedCount++;
             });
 
@@ -1612,6 +1612,12 @@
                 
                 if (typeof confetti === 'function') { confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 }, zIndex: 9999, colors: ['#1976d2', '#4caf50', '#ffb300', '#9c27b0', '#ef5350'] }); }
                 const diffFull = assessDifficulty(initialBoard); updateUserStats('solve', diffFull, currentPuzzleDocId);
+                
+                // 記錄「當日課題」完成狀態
+                if (currentPuzzleDocId) {
+                    localStorage.setItem('daily_task_done_' + todayStrGlobal + '_' + currentPuzzleDocId, 'true');
+                    updateDailyTasksBadge();
+                }
 
                 if (currentPuzzleDocId && currentUser) {
                     incrementCompletion(currentPuzzleDocId); 
