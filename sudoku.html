@@ -1105,6 +1105,14 @@
             const mediumPuzzles = historyPuzzles.filter(p => assessDifficulty(p.board) === "中等");
             const hardPuzzles = historyPuzzles.filter(p => assessDifficulty(p.board) === "困難");
 
+            // 清理舊版舊有的隨機鎖定 LocalStorage 快取 (避免干擾全服確定性算法)
+            try {
+                for (let i = localStorage.length - 1; i >= 0; i--) {
+                    const k = localStorage.key(i);
+                    if (k && k.startsWith('daily_picks_')) localStorage.removeItem(k);
+                }
+            } catch(e) {}
+
             // 4. 利用當天日期 (YYYY-MM-DD) 的確定性 Hash 演算法，確保全服所有玩家抽到的 3 題精選完全相同！
             const getSeededItem = (arr, dateStr, saltStr) => {
                 if (!arr || arr.length === 0) return null;
@@ -1179,7 +1187,7 @@
             const dateSub = document.getElementById('daily-tasks-date-subtitle');
             const listEl = document.getElementById('daily-tasks-list');
             
-            dateSub.textContent = `日期：${todayStrGlobal}`;
+            dateSub.textContent = `日期：${todayStrGlobal} | 全服同步版 v47`;
             modal.style.display = 'flex';
             listEl.innerHTML = '<div style="text-align: center; padding: 30px; color: var(--text-sub);">⌛ 正在彙整今日課題與英雄榜...</div>';
 
@@ -2545,8 +2553,19 @@
             e.stopPropagation(); // 點擊圖片本身不關閉，只有點擊背景或關閉按鈕才關閉
         });
 
-        // 原本的啟動腳本
-        if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').then(reg => reg.update()).catch(e => {}); }); }
+        // Service Worker 註冊與全自動硬重新載入機制
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').then(reg => reg.update()).catch(e => {});
+            });
+            let isSwRefreshing = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (!isSwRefreshing) {
+                    isSwRefreshing = true;
+                    window.location.reload();
+                }
+            });
+        }
         
         initGame(); initFirebase();
     </script>
