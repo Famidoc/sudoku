@@ -202,7 +202,60 @@
         .btn-delete:hover { opacity: 0.8; }
 
         /* 模態視窗通用 */
-        #share-modal, #custom-modal, #leaderboard-submit-modal, #leaderboard-view-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 999; }
+        #share-modal, #custom-modal, #leaderboard-submit-modal, #leaderboard-view-modal, #daily-tasks-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 999; }
+        
+        /* 每日課題特有樣式 */
+        .daily-task-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .daily-task-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .daily-task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .diff-badge {
+            font-size: 11px;
+            font-weight: bold;
+            padding: 3px 8px;
+            border-radius: 12px;
+            color: white;
+            white-space: nowrap;
+        }
+        .diff-easy { background: #4caf50; }
+        .diff-medium { background: #ff9800; }
+        .diff-hard { background: #f44336; }
+        .diff-today { background: #9c27b0; }
+
+        .task-hero-box {
+            background: rgba(0, 0, 0, 0.04);
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-size: 12px;
+        }
+        body.dark-mode .task-hero-box {
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .task-hero-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3px;
+        }
+        .task-hero-item:last-child {
+            margin-bottom: 0;
+        }
         .modal-content { background: var(--card-bg); padding: 25px; border-radius: 12px; width: 90%; max-width: 350px; display: flex; flex-direction: column; gap: 15px; border: 1px solid var(--border-color); font-size: 16px; }
         .btn-outline { background: transparent; border: 1px solid var(--primary-color); color: var(--primary-color); padding: 6px 10px; border-radius: 4px; font-size: 14px; cursor: pointer; font-weight: bold;}
         .btn-outline:hover { background: var(--primary-color); color: white; }
@@ -387,8 +440,13 @@
 
         <!-- 頁籤 3: 雲端題庫 -->
         <div id="tab-library" class="tab-content">
-            <div style="width: 100%; text-align: left; margin-bottom: 10px; font-weight: bold; color: var(--primary-color);">
-                公開分享的題庫：<span id="library-count" style="color: var(--text-sub); font-size: 14px; font-weight: normal; margin-left: 5px;"></span>
+            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 10px;">
+                <div style="font-weight: bold; color: var(--primary-color);">
+                    公開分享的題庫：<span id="library-count" style="color: var(--text-sub); font-size: 14px; font-weight: normal; margin-left: 5px;"></span>
+                </div>
+                <button id="btn-open-daily-tasks" style="background: linear-gradient(135deg, #ff9800, #f57c00); color: white; border: none; padding: 8px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 5px; box-shadow: 0 3px 8px rgba(255, 152, 0, 0.3); font-size: 13px; white-space: nowrap;">
+                    📅 每日課題 <span id="daily-tasks-badge" style="background: #e53935; color: white; border-radius: 10px; padding: 1px 6px; font-size: 11px; font-weight: bold; display: none;"></span>
+                </button>
             </div>
             <div style="display: flex; gap: 8px; width: 100%; margin-bottom: 10px;">
                 <input type="text" id="search-library" placeholder="🔍 搜尋題號、標籤或日期..." style="flex: 1; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); box-sizing: border-box; background-color: var(--input-bg); color: var(--input-text);">
@@ -540,6 +598,40 @@
         <div style="position: relative; max-width: 90%; max-height: 85%; display: flex; justify-content: center; align-items: center;">
             <img id="image-preview-modal-img" src="" style="max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.1); cursor: zoom-out;" alt="Preview">
             <button id="btn-close-image-preview" style="position: absolute; top: -45px; right: 0; background: rgba(0,0,0,0.6); color: white; border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 24px; cursor: pointer; display: flex; justify-content: center; align-items: center; border: 1px solid rgba(255,255,255,0.2);">&times;</button>
+        </div>
+    </div>
+
+    <!-- 📅 每日課題 Modal -->
+    <div id="daily-tasks-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); justify-content: center; align-items: center; z-index: 1000;">
+        <div class="modal-content" style="width: 92%; max-width: 420px; max-height: 85vh; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; border-radius: 14px; border: 2px solid #ffb300;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 22px;">📅</span>
+                    <div>
+                        <h3 style="margin: 0; color: #ff8f00; font-size: 18px;">每日課題 Hub</h3>
+                        <div style="font-size: 11px; color: var(--text-sub);" id="daily-tasks-date-subtitle">2026-07-30</div>
+                    </div>
+                </div>
+                <button id="btn-close-daily-tasks" style="background: transparent; border: none; font-size: 22px; color: var(--text-sub); cursor: pointer; padding: 0 5px;">✕</button>
+            </div>
+            
+            <!-- 進度條 -->
+            <div style="background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: bold; margin-bottom: 6px;">
+                    <span style="color: var(--text-main);">🎯 今日完成進度</span>
+                    <span id="daily-tasks-progress-text" style="color: #ff8f00;">0 / 0 (0%)</span>
+                </div>
+                <div style="width: 100%; height: 8px; background: rgba(0,0,0,0.1); border-radius: 4px; overflow: hidden;">
+                    <div id="daily-tasks-progress-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #ffb300, #ff8f00); transition: width 0.3s ease;"></div>
+                </div>
+            </div>
+
+            <!-- 課題內容滾動列表 -->
+            <div id="daily-tasks-list" class="list-container" style="flex: 1; overflow-y: auto; max-height: 52vh; padding-right: 4px; display: flex; flex-direction: column; gap: 12px;">
+                <div style="text-align: center; padding: 20px; color: var(--text-sub);">載入課題中...</div>
+            </div>
+
+            <button id="btn-close-daily-tasks-footer" style="width: 100%; padding: 10px; background: var(--btn-secondary); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; margin-top: 4px;">關閉視窗</button>
         </div>
     </div>
 
@@ -989,9 +1081,216 @@
         });
 
         // ==========================================
-        // 每日挑戰 UI 邏輯
+        // 每日挑戰與每日課題 Hub 邏輯
         // ==========================================
+        function getDailyTaskPuzzles() {
+            if (!globalPuzzles || globalPuzzles.length === 0) return { todayPuzzles: [], classicPuzzles: [] };
+
+            // 1. 找出今天產出的所有新題目
+            const todayPuzzles = globalPuzzles.filter(p => {
+                if (p.id === 'daily_' + todayStrGlobal) return true;
+                if (p.timestamp) {
+                    const d = new Date(p.timestamp);
+                    const pStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                    return pStr === todayStrGlobal;
+                }
+                return false;
+            });
+
+            // 2. 扣除今天新題目後的現有歷史題庫
+            const historyPuzzles = globalPuzzles.filter(p => !todayPuzzles.some(tp => tp.id === p.id));
+
+            // 3. 從歷史題庫中依難度分類
+            const easyPuzzles = historyPuzzles.filter(p => assessDifficulty(p.board) === "簡單");
+            const mediumPuzzles = historyPuzzles.filter(p => assessDifficulty(p.board) === "中等");
+            const hardPuzzles = historyPuzzles.filter(p => assessDifficulty(p.board) === "困難");
+
+            // 4. 當日隨機鎖定 (使用 localStorage 進行當日選題快取)
+            const storageKey = 'daily_picks_' + todayStrGlobal;
+            let selectedClassic = [];
+            try {
+                const cached = localStorage.getItem(storageKey);
+                if (cached) {
+                    const ids = JSON.parse(cached);
+                    selectedClassic = ids.map(id => historyPuzzles.find(p => p.id === id)).filter(Boolean);
+                }
+            } catch(e) {}
+
+            // 若快取無效或不齊全，進行抽取並寫入 localStorage
+            if (selectedClassic.length < 3) {
+                const pickRandom = (arr) => arr.length > 0 ? arr[Math.floor(Math.random() * arr.length)] : null;
+                
+                let pEasy = pickRandom(easyPuzzles);
+                let pMedium = pickRandom(mediumPuzzles);
+                let pHard = pickRandom(hardPuzzles);
+
+                if (!pEasy) pEasy = pickRandom(historyPuzzles);
+                if (!pMedium) pMedium = pickRandom(historyPuzzles.filter(p => p.id !== pEasy?.id));
+                if (!pHard) pHard = pickRandom(historyPuzzles.filter(p => p.id !== pEasy?.id && p.id !== pMedium?.id));
+
+                selectedClassic = [pEasy, pMedium, pHard].filter(Boolean);
+                localStorage.setItem(storageKey, JSON.stringify(selectedClassic.map(p => p.id)));
+            }
+
+            return { todayPuzzles, classicPuzzles: selectedClassic };
+        }
+
+        function createDailyTaskCardDOM(p, isToday) {
+            const dailyDocId = 'daily_' + todayStrGlobal;
+            const isCompleted = userCompletedPuzzles.includes(p.id) || (p.id === dailyDocId && localStorage.getItem('daily_completed_date') === todayStrGlobal);
+            const diff = assessDifficulty(p.board);
+
+            let diffClass = 'diff-medium';
+            if (diff === '簡單') diffClass = 'diff-easy';
+            if (diff === '困難') diffClass = 'diff-hard';
+
+            const card = document.createElement('div');
+            card.className = 'daily-task-card';
+
+            const titleText = isToday 
+                ? (p.id === dailyDocId ? `🌟 官方每日挑戰` : `✨ ${p.tags || '今日新題'} (#${p.puzzleId})`)
+                : `題號 ${formatPuzzleId(p.puzzleId)} (${diff})`;
+            const statusBtnText = isCompleted ? '已完成 ✓' : '⚔️ 開始挑戰';
+            const statusBtnStyle = isCompleted 
+                ? 'background: var(--btn-secondary); color: white;' 
+                : 'background: linear-gradient(135deg, #ff9800, #f57c00); color: white; font-weight: bold; box-shadow: 0 2px 6px rgba(255, 152, 0, 0.3);';
+
+            card.innerHTML = `
+                <div class="daily-task-header">
+                    <div style="display: flex; align-items: center; gap: 6px; flex: 1; overflow: hidden;">
+                        <span class="diff-badge ${isToday ? 'diff-today' : diffClass}">${isToday ? '今日' : diff}</span>
+                        <b style="font-size: 14px; color: var(--text-main); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${titleText}</b>
+                    </div>
+                    <button class="btn-play-task" style="padding: 6px 12px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: bold; white-space: nowrap; ${statusBtnStyle}">
+                        ${statusBtnText}
+                    </button>
+                </div>
+                <div class="task-hero-box" id="daily-hero-box-${p.id}">
+                    <span style="color: var(--text-sub); font-size: 11px;">⌛ 載入英雄榜...</span>
+                </div>
+            `;
+
+            card.querySelector('.btn-play-task').addEventListener('click', () => {
+                document.getElementById('daily-tasks-modal').style.display = 'none';
+                initialBoard = p.board;
+                currentPuzzleDocId = p.id;
+                switchTab('game');
+                resetGame();
+                startTimer();
+            });
+
+            return card;
+        }
+
+        async function openDailyTasksModal() {
+            const modal = document.getElementById('daily-tasks-modal');
+            const dateSub = document.getElementById('daily-tasks-date-subtitle');
+            const listEl = document.getElementById('daily-tasks-list');
+            
+            dateSub.textContent = `日期：${todayStrGlobal}`;
+            modal.style.display = 'flex';
+            listEl.innerHTML = '<div style="text-align: center; padding: 30px; color: var(--text-sub);">⌛ 正在彙整今日課題與英雄榜...</div>';
+
+            const { todayPuzzles, classicPuzzles } = getDailyTaskPuzzles();
+            const allTasks = [...todayPuzzles, ...classicPuzzles];
+
+            if (allTasks.length === 0) {
+                listEl.innerHTML = '<div style="text-align: center; padding: 30px; color: var(--text-sub);">目前題庫資料不足，無法產生每日課題！</div>';
+                return;
+            }
+
+            // 計算完成進度
+            const dailyDocId = 'daily_' + todayStrGlobal;
+            let completedCount = 0;
+            allTasks.forEach(p => {
+                const isComp = userCompletedPuzzles.includes(p.id) || (p.id === dailyDocId && localStorage.getItem('daily_completed_date') === todayStrGlobal);
+                if (isComp) completedCount++;
+            });
+
+            const totalCount = allTasks.length;
+            const pct = Math.round((completedCount / totalCount) * 100);
+            document.getElementById('daily-tasks-progress-text').textContent = `${completedCount} / ${totalCount} (${pct}%)`;
+            document.getElementById('daily-tasks-progress-bar').style.width = `${pct}%`;
+
+            listEl.innerHTML = '';
+
+            // 今日新題區塊
+            if (todayPuzzles.length > 0) {
+                const secHeader = document.createElement('div');
+                secHeader.style.cssText = 'font-weight: bold; color: #ff8f00; font-size: 13px; margin-top: 5px; display: flex; align-items: center; gap: 5px;';
+                secHeader.innerHTML = '✨ 今日新產出題目';
+                listEl.appendChild(secHeader);
+
+                todayPuzzles.forEach(p => {
+                    listEl.appendChild(createDailyTaskCardDOM(p, true));
+                });
+            }
+
+            // 經典精選區塊
+            if (classicPuzzles.length > 0) {
+                const secHeader = document.createElement('div');
+                secHeader.style.cssText = 'font-weight: bold; color: var(--primary-color); font-size: 13px; margin-top: 10px; display: flex; align-items: center; gap: 5px;';
+                secHeader.innerHTML = '🎲 經典精選 (簡單 / 中等 / 困難)';
+                listEl.appendChild(secHeader);
+
+                classicPuzzles.forEach(p => {
+                    listEl.appendChild(createDailyTaskCardDOM(p, false));
+                });
+            }
+
+            // 非同步向 Firestore 查詢各題的前三名英雄榜
+            allTasks.forEach(async p => {
+                const heroBoxEl = document.getElementById(`daily-hero-box-${p.id}`);
+                if (!heroBoxEl) return;
+                try {
+                    const lbQuery = collection(db, 'artifacts', appId, 'public', 'data', 'puzzles', p.id, 'leaderboard');
+                    const snap = await getDocs(lbQuery);
+                    let entries = [];
+                    snap.forEach(d => entries.push(d.data()));
+                    if (entries.length === 0) {
+                        heroBoxEl.innerHTML = '<span style="color: var(--text-sub); font-size: 11px;">🏆 尚無紀錄，快來搶首殺！</span>';
+                    } else {
+                        entries.sort((a, b) => a.time - b.time);
+                        const top3 = entries.slice(0, 3);
+                        heroBoxEl.innerHTML = '';
+                        top3.forEach((entry, idx) => {
+                            const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉';
+                            const t = `${Math.floor(entry.time/60).toString().padStart(2,'0')}:${(entry.time%60).toString().padStart(2,'0')}`;
+                            const row = document.createElement('div');
+                            row.className = 'task-hero-item';
+                            row.innerHTML = `<span>${medal} <b style="color: var(--text-main); margin-left: 3px;">${entry.name}</b></span><span style="color: var(--primary-color); font-family: monospace; font-weight: bold;">${t}</span>`;
+                            heroBoxEl.appendChild(row);
+                        });
+                    }
+                } catch(e) {
+                    heroBoxEl.innerHTML = '<span style="color: var(--text-sub); font-size: 11px;">無法讀取英雄榜</span>';
+                }
+            });
+        }
+
+        function updateDailyTasksBadge() {
+            const badgeEl = document.getElementById('daily-tasks-badge');
+            if (!badgeEl) return;
+            const { todayPuzzles, classicPuzzles } = getDailyTaskPuzzles();
+            const allTasks = [...todayPuzzles, ...classicPuzzles];
+            const dailyDocId = 'daily_' + todayStrGlobal;
+
+            let uncompletedCount = 0;
+            allTasks.forEach(p => {
+                const isComp = userCompletedPuzzles.includes(p.id) || (p.id === dailyDocId && localStorage.getItem('daily_completed_date') === todayStrGlobal);
+                if (!isComp) uncompletedCount++;
+            });
+
+            if (uncompletedCount > 0) {
+                badgeEl.style.display = 'inline-block';
+                badgeEl.textContent = uncompletedCount;
+            } else {
+                badgeEl.style.display = 'none';
+            }
+        }
+
         function checkAndShowDailyUI() {
+            updateDailyTasksBadge();
             if (!todayDailyPuzzle) return;
             const isCompleted = localStorage.getItem('daily_completed_date') === todayStrGlobal;
             const isDismissed = localStorage.getItem('daily_popup_dismissed_date') === todayStrGlobal;
@@ -1028,6 +1327,10 @@
                 startTimer();
             }
         });
+
+        document.getElementById('btn-open-daily-tasks').addEventListener('click', openDailyTasksModal);
+        document.getElementById('btn-close-daily-tasks').addEventListener('click', () => { document.getElementById('daily-tasks-modal').style.display = 'none'; });
+        document.getElementById('btn-close-daily-tasks-footer').addEventListener('click', () => { document.getElementById('daily-tasks-modal').style.display = 'none'; });
 
         // ==========================================
         // OpenCV 掃描與 Tesseract 辨識邏輯
@@ -2116,6 +2419,7 @@
                         onSnapshot(userStatsRef, (docSnap) => {
                             if (docSnap.exists()) {
                                 userCompletedPuzzles = docSnap.data().completedPuzzles || [];
+                                updateDailyTasksBadge();
                                 // 如果玩家剛好停在題庫頁籤，立即重新渲染畫面
                                 if (document.getElementById('tab-library').classList.contains('active')) applyLibraryFilters();
                             }
