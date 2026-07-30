@@ -1105,32 +1105,24 @@
             const mediumPuzzles = historyPuzzles.filter(p => assessDifficulty(p.board) === "中等");
             const hardPuzzles = historyPuzzles.filter(p => assessDifficulty(p.board) === "困難");
 
-            // 4. 當日隨機鎖定 (使用 localStorage 進行當日選題快取)
-            const storageKey = 'daily_picks_' + todayStrGlobal;
-            let selectedClassic = [];
-            try {
-                const cached = localStorage.getItem(storageKey);
-                if (cached) {
-                    const ids = JSON.parse(cached);
-                    selectedClassic = ids.map(id => historyPuzzles.find(p => p.id === id)).filter(Boolean);
+            // 4. 利用當天日期 (YYYY-MM-DD) 的確定性 Hash 演算法，確保全服所有玩家抽到的 3 題精選完全相同！
+            const getSeededItem = (arr, dateStr, saltStr) => {
+                if (!arr || arr.length === 0) return null;
+                const sorted = [...arr].sort((a, b) => (a.id || '').localeCompare(b.id || ''));
+                const str = dateStr + "_" + saltStr;
+                let hash = 0;
+                for (let i = 0; i < str.length; i++) {
+                    hash = (hash << 5) - hash + str.charCodeAt(i);
+                    hash |= 0;
                 }
-            } catch(e) {}
+                return sorted[Math.abs(hash) % sorted.length];
+            };
 
-            // 若快取無效或不齊全，進行抽取並寫入 localStorage
-            if (selectedClassic.length < 3) {
-                const pickRandom = (arr) => arr.length > 0 ? arr[Math.floor(Math.random() * arr.length)] : null;
-                
-                let pEasy = pickRandom(easyPuzzles);
-                let pMedium = pickRandom(mediumPuzzles);
-                let pHard = pickRandom(hardPuzzles);
+            let pEasy = getSeededItem(easyPuzzles, todayStrGlobal, "easy") || getSeededItem(historyPuzzles, todayStrGlobal, "easy");
+            let pMedium = getSeededItem(mediumPuzzles, todayStrGlobal, "med") || getSeededItem(historyPuzzles.filter(p => p.id !== pEasy?.id), todayStrGlobal, "med");
+            let pHard = getSeededItem(hardPuzzles, todayStrGlobal, "hard") || getSeededItem(historyPuzzles.filter(p => p.id !== pEasy?.id && p.id !== pMedium?.id), todayStrGlobal, "hard");
 
-                if (!pEasy) pEasy = pickRandom(historyPuzzles);
-                if (!pMedium) pMedium = pickRandom(historyPuzzles.filter(p => p.id !== pEasy?.id));
-                if (!pHard) pHard = pickRandom(historyPuzzles.filter(p => p.id !== pEasy?.id && p.id !== pMedium?.id));
-
-                selectedClassic = [pEasy, pMedium, pHard].filter(Boolean);
-                localStorage.setItem(storageKey, JSON.stringify(selectedClassic.map(p => p.id)));
-            }
+            const selectedClassic = [pEasy, pMedium, pHard].filter(Boolean);
 
             return { todayPuzzles, classicPuzzles: selectedClassic };
         }
