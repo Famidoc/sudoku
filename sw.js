@@ -1,11 +1,12 @@
-const CACHE_NAME = 'sudoku-pwa-cache-v43';
+const CACHE_NAME = 'sudoku-pwa-cache-v44';
 const urlsToCache = [
   './sudoku.html',
   './manifest.json'
 ];
 
-// 安裝階段：將靜態檔案存入快取
+// 安裝階段：將靜態檔案存入快取並立即跳過等待
 self.addEventListener('install', event => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => {
@@ -27,7 +28,7 @@ self.addEventListener('fetch', event => {
   );
 });
 
-// 啟動階段：清除舊版本的快取
+// 啟動階段：清除舊版本的快取並立即接管頁面
 self.addEventListener('activate', event => {
   const cacheWhitelist = [CACHE_NAME];
   event.waitUntil(
@@ -38,7 +39,7 @@ self.addEventListener('activate', event => {
             return caches.delete(cacheName);
           }
         })
-      );
+      ).then(() => self.clients.claim());
     })
   );
 });
