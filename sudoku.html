@@ -159,7 +159,13 @@
         .cell.selected-note { background-color: #81c784 !important; }
         body.dark-mode .cell.selected-input { background-color: #555555 !important; }
         body.dark-mode .cell.selected-note { background-color: #2e7d32 !important; }
-        .cell.error { background-color: var(--cell-error-bg) !important; color: #fff; }
+        .cell.error { background-color: var(--cell-error-bg) !important; color: #b71c1c !important; }
+        body.dark-mode .cell.error { color: #ffffff !important; }
+        .cell.conflict,
+        #board.pattern-highlight .cell.fixed.conflict { background-color: #ffcdd2 !important; color: #b71c1c !important; }
+        body.dark-mode .cell.conflict,
+        body.dark-mode #board.pattern-highlight .cell.fixed.conflict { background-color: #8e1c1c !important; color: #ffffff !important; }
+        .cell.conflict.selected-input { box-shadow: inset 0 0 0 2px var(--danger-color); }
         
         .notes-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); width: 100%; height: 100%; pointer-events: none; }
         .note-num { display: flex; justify-content: center; align-items: center; font-size: 13px; font-weight: bold; color: var(--text-sub); line-height: 1; }
@@ -173,6 +179,12 @@
         .btn-action:hover { background-color: var(--primary-hover); opacity: 0.9; }
         .btn-secondary { background-color: var(--btn-secondary); }
         .btn-share { background-color: #9c27b0; }
+        .btn-conflict-toggle { background-color: var(--btn-secondary); font-size: 14px; padding: 12px 6px; transition: background-color 0.2s, opacity 0.2s; }
+        .btn-conflict-toggle:hover { background-color: var(--btn-secondary); opacity: 0.9; }
+        .btn-conflict-toggle.active,
+        .btn-conflict-toggle.active:hover { background-color: #e65100; }
+        body.dark-mode .btn-conflict-toggle.active,
+        body.dark-mode .btn-conflict-toggle.active:hover { background-color: #ef6c00; }
         
         /* 每日挑戰與卡片樣式 */
         .daily-card { border: 2px solid #ffb300; background: #fffde7; box-shadow: 0 4px 12px rgba(255, 179, 0, 0.2); }
@@ -428,7 +440,8 @@
             
             <div id="numpad"></div>
             
-            <div class="action-row">
+            <div class="action-row" style="gap: 8px;">
+                <button id="btn-conflict-mode" class="btn-action btn-conflict-toggle" title="填數時即時標示同行、同列或同宮的重複數字">🚨 衝突提示：開</button>
                 <button id="btn-check" class="btn-action">驗證答案</button>
             </div>
             
@@ -655,6 +668,9 @@
         
         // 圖案顯色全域狀態
         let isPatternHighlighted = false;
+
+        // 即時衝突提示全域狀態 (預設開啟，記錄於 localStorage)
+        let isConflictHintEnabled = localStorage.getItem('sudoku-conflict-hint') !== 'false';
         
         let globalPuzzles = []; 
         let currentPuzzleDocId = null; 
@@ -1187,7 +1203,7 @@
             const dateSub = document.getElementById('daily-tasks-date-subtitle');
             const listEl = document.getElementById('daily-tasks-list');
             
-            dateSub.textContent = `日期：${todayStrGlobal} | 全服同步版 v47`;
+            dateSub.textContent = `日期：${todayStrGlobal} | 全服同步版 v48`;
             modal.style.display = 'flex';
             listEl.innerHTML = '<div style="text-align: center; padding: 30px; color: var(--text-sub);">⌛ 正在彙整今日課題與英雄榜...</div>';
 
@@ -1514,6 +1530,45 @@
                 boardElement.classList.remove('pattern-highlight');
             }
         });
+
+        function updateConflictToggleUI() {
+            const btn = document.getElementById('btn-conflict-mode');
+            if (!btn) return;
+            btn.classList.toggle('active', isConflictHintEnabled);
+            btn.textContent = isConflictHintEnabled ? '🚨 衝突提示：開' : '🚨 衝突提示：關';
+        }
+
+        function updateConflictHighlights() {
+            const cells = boardElement.querySelectorAll('.cell');
+            if (!cells.length) return;
+            cells.forEach(c => c.classList.remove('conflict'));
+            if (!isConflictHintEnabled) return;
+
+            for (let i = 0; i < 81; i++) {
+                const val = boardState[i];
+                if (val === '0') continue;
+                const row = Math.floor(i / 9), col = i % 9;
+                const boxR = Math.floor(row / 3) * 3, boxC = Math.floor(col / 3) * 3;
+                let hasConflict = false;
+                for (let j = 0; j < 9; j++) {
+                    if (j !== col && boardState[row * 9 + j] === val) { hasConflict = true; break; }
+                    if (j !== row && boardState[j * 9 + col] === val) { hasConflict = true; break; }
+                    const r = boxR + Math.floor(j / 3), c = boxC + (j % 3);
+                    if ((r !== row || c !== col) && boardState[r * 9 + c] === val) { hasConflict = true; break; }
+                }
+                if (hasConflict) {
+                    cells[i].classList.add('conflict');
+                }
+            }
+        }
+
+        updateConflictToggleUI();
+        document.getElementById('btn-conflict-mode').addEventListener('click', () => {
+            isConflictHintEnabled = !isConflictHintEnabled;
+            localStorage.setItem('sudoku-conflict-hint', isConflictHintEnabled);
+            updateConflictToggleUI();
+            updateConflictHighlights();
+        });
         
         function handleInput(num) {
             if (selectedCellIndex === null || isPaused) return; 
@@ -1522,7 +1577,7 @@
                 if (isNoteMode) { if (boardState[selectedCellIndex] === '0') { if (notesState[selectedCellIndex].has(num)) notesState[selectedCellIndex].delete(num); else notesState[selectedCellIndex].add(num); } } 
                 else { boardState[selectedCellIndex] = num; }
             }
-            renderCell(selectedCellIndex); startTimer(); 
+            renderCell(selectedCellIndex); updateConflictHighlights(); startTimer(); 
         }
         
         function renderCell(index) {
@@ -1536,7 +1591,7 @@
             }
         }
         
-        function renderAllCells() { for (let i = 0; i < 81; i++) renderCell(i); }
+        function renderAllCells() { for (let i = 0; i < 81; i++) renderCell(i); updateConflictHighlights(); }
         
         function updateGameInfoUI() {
             const infoEl = document.getElementById('game-info-display');
@@ -2233,8 +2288,24 @@
         document.getElementById('btn-cancel-share').addEventListener('click', () => { document.getElementById('share-modal').style.display = 'none'; });
 
         document.getElementById('btn-confirm-share').addEventListener('click', async () => {
+            const boardToUpload = initialBoard;
             if (!currentUser || !db) { showCustomAlert("雲端連線失敗！"); return; }
-            const duplicatePuzzle = globalPuzzles.find(p => p.board === initialBoard);
+            if (!boardToUpload || boardToUpload.length !== 81 || !/^[0-9]{81}$/.test(boardToUpload) || boardToUpload === "0".repeat(81)) {
+                showCustomAlert("⚠️ 無法分享！目前盤面為空或格式不正確。");
+                document.getElementById('share-modal').style.display = 'none';
+                return;
+            }
+            const solCount = checkUniqueSolution(boardToUpload);
+            if (solCount === 0) {
+                showCustomAlert("⚠️ 無法分享！此題目經複驗「無解」。");
+                document.getElementById('share-modal').style.display = 'none';
+                return;
+            } else if (solCount > 1) {
+                showCustomAlert("⚠️ 無法分享！此題目經複驗有「多種解答」。");
+                document.getElementById('share-modal').style.display = 'none';
+                return;
+            }
+            const duplicatePuzzle = globalPuzzles.find(p => p.board === boardToUpload);
             if (duplicatePuzzle) { showCustomAlert(`這道題目已經存在於雲端題庫中囉！\n(題號：#${duplicatePuzzle.puzzleId})`); document.getElementById('share-modal').style.display = 'none'; return; }
             // 1. 安全地計算下一個題號 (確保題庫已載入完成)
             if (isFirstLibraryLoad) {
@@ -2248,8 +2319,8 @@
             const btn = document.getElementById('btn-confirm-share'); btn.textContent = '上傳中...'; btn.disabled = true;
 
             // 2. 標籤防呆前綴保護
-            const diffTag = assessDifficulty(initialBoard);
-            const holesCount = initialBoard.split('0').length - 1;
+            const diffTag = assessDifficulty(boardToUpload);
+            const holesCount = boardToUpload.split('0').length - 1;
             const systemPrefix = `${diffTag}, ${holesCount}洞`;
 
             let finalTags = "";
@@ -2264,7 +2335,7 @@
             try {
                 // 1. 寫入題目資料庫
                 const puzzlesRef = collection(db, 'artifacts', appId, 'public', 'data', 'puzzles');
-                await addDoc(puzzlesRef, { board: initialBoard, author: author, tags: finalTags, timestamp: Date.now(), userId: currentUser.uid, puzzleId: nextPuzzleId });
+                await addDoc(puzzlesRef, { board: boardToUpload, author: author, tags: finalTags, timestamp: Date.now(), userId: currentUser.uid, puzzleId: nextPuzzleId });
                 
                 // 2. 觸發 GAS Webhook (背景寄信)
                 fetch(GAS_WEBHOOK_URL, {
