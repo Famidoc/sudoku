@@ -288,6 +288,18 @@
         .msg-card { flex-direction: column; align-items: flex-start; gap: 5px; }
         .msg-header { width: 100%; display: flex; justify-content: space-between; align-items: center; }
         .msg-text { font-size: 16px; color: var(--text-main); word-break: break-all; margin-top: 6px; line-height: 1.5; white-space: pre-wrap; }
+        .msg-text a.msg-link {
+            color: var(--primary-color);
+            text-decoration: underline;
+            text-underline-offset: 2px;
+            overflow-wrap: anywhere;
+            word-break: break-all;
+        }
+        .msg-text a.msg-link:hover,
+        .msg-text a.msg-link:focus-visible {
+            color: var(--primary-hover);
+            opacity: 0.9;
+        }
         .chat-input-area { display: flex; gap: 8px; width: 100%; margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border-color); align-items: flex-start; }
 
         .btn-play { background-color: var(--success-color); color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 15px; }
@@ -1542,7 +1554,7 @@
             const dateSub = document.getElementById('daily-tasks-date-subtitle');
             const listEl = document.getElementById('daily-tasks-list');
             
-            dateSub.textContent = `日期：${todayStrGlobal} | 全服同步版 v49`;
+            dateSub.textContent = `日期：${todayStrGlobal} | 全服同步版 v50`;
             openDialog(modal);
             listEl.innerHTML = '<div style="text-align: center; padding: 30px; color: var(--text-sub);">⌛ 正在彙整今日課題與英雄榜...</div>';
 
@@ -2164,32 +2176,167 @@
                 renderChat(messages);
             }, (error) => {});
         }
+        function trimTrailingUrlPunctuation(rawUrl) {
+            let url = rawUrl;
+            const pairs = { ')': '(', ']': '[', '}': '{' };
+
+            while (url.length > 0) {
+                const lastChar = url[url.length - 1];
+                if (/[.,;:!?]/.test(lastChar)) {
+                    url = url.slice(0, -1);
+                    continue;
+                }
+                const openChar = pairs[lastChar];
+                if (openChar) {
+                    let openCount = 0;
+                    let closeCount = 0;
+                    for (let i = 0; i < url.length; i++) {
+                        if (url[i] === openChar) openCount++;
+                        else if (url[i] === lastChar) closeCount++;
+                    }
+                    if (closeCount > openCount) {
+                        url = url.slice(0, -1);
+                        continue;
+                    }
+                }
+                break;
+            }
+
+            return {
+                displayUrl: url,
+                trailing: rawUrl.slice(url.length)
+            };
+        }
+
+        function appendLinkifiedText(container, text) {
+            if (!text) return;
+            const urlRegex = /(?:https?:\/\/|www\.)[^\s<>"'`\u3000-\u303F\uFF00-\uFFEF\u4E00-\u9FFF\u3400-\u4DBF\uF900-\uFAFF]+/gi;
+            let lastIndex = 0;
+            let match;
+
+            while ((match = urlRegex.exec(text)) !== null) {
+                if (match.index > 0 && /[\w@]/.test(text[match.index - 1])) {
+                    continue;
+                }
+
+                const { displayUrl, trailing } = trimTrailingUrlPunctuation(match[0]);
+                if (!displayUrl) continue;
+
+                const candidateHref = /^https?:\/\//i.test(displayUrl) ? displayUrl : 'https://' + displayUrl;
+                let parsed;
+                try {
+                    parsed = new URL(candidateHref);
+                } catch (e) {
+                    continue;
+                }
+
+                if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || (!parsed.hostname.includes('.') && parsed.hostname !== 'localhost')) {
+                    continue;
+                }
+
+                if (match.index > lastIndex) {
+                    container.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+                }
+
+                const link = document.createElement('a');
+                link.className = 'msg-link';
+                link.href = parsed.href;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.textContent = displayUrl;
+                container.appendChild(link);
+
+                if (trailing) {
+                    container.appendChild(document.createTextNode(trailing));
+                }
+
+                lastIndex = match.index + match[0].length;
+            }
+
+            if (lastIndex < text.length) {
+                container.appendChild(document.createTextNode(text.slice(lastIndex)));
+            }
+        }
+
+        function appendChatMessageContent(container, rawText) {
+            const text = rawText || '';
+            if (!text) return;
+
+            // 解析 Markdown 圖片語法：![image](url)，安全白名單限制為 telegra.ph, imgbb(i.ibb.co), imgur(i.imgur.com), firebase-storage 與 base64 直傳
+            const imgRegex = /!\[[^\]]*\]\((https?:\/\/(?:telegra\.ph\/file\/|i\.ibb\.co\/|i\.imgur\.com\/|firebasestorage\.googleapis\.com\/|[^\/\s]+\.firebasestorage\.app\/)[a-zA-Z0-9_\-\.\/%\?&=\+]+|data:image\/(?:jpeg|png|webp);base64,[a-zA-Z0-9\/\+]+=*)\)/g;
+            let lastIndex = 0;
+            let match;
+
+            while ((match = imgRegex.exec(text)) !== null) {
+                if (match.index > lastIndex) {
+                    appendLinkifiedText(container, text.slice(lastIndex, match.index));
+                }
+
+                const imgWrap = document.createElement('div');
+                imgWrap.style.marginTop = '8px';
+
+                const img = document.createElement('img');
+                img.className = 'chat-img-thumb';
+                img.src = match[1];
+                img.alt = 'user upload image';
+                img.loading = 'lazy';
+                img.style.cssText = 'max-width: 100%; max-height: 220px; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.15); display: block; cursor: pointer;';
+                img.addEventListener('click', () => window.openImageLightbox(img));
+
+                imgWrap.appendChild(img);
+                container.appendChild(imgWrap);
+
+                lastIndex = match.index + match[0].length;
+            }
+
+            if (lastIndex < text.length) {
+                appendLinkifiedText(container, text.slice(lastIndex));
+            }
+        }
+
         function renderChat(messages) {
             const listEl = document.getElementById('chat-list'); listEl.replaceChildren();
-            if (messages.length === 0) { listEl.innerHTML = '<div style="text-align: center; padding: 20px;">目前還沒有人留言，來搶頭香吧！</div>'; return; }
+            if (messages.length === 0) {
+                const emptyEl = document.createElement('div');
+                emptyEl.style.cssText = 'text-align: center; padding: 20px;';
+                emptyEl.textContent = '目前還沒有人留言，來搶頭香吧！';
+                listEl.appendChild(emptyEl);
+                return;
+            }
             messages.forEach(msg => {
                 const date = new Date(msg.timestamp).toLocaleDateString('zh-TW', { month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' });
                 const isOwner = currentUser && msg.userId === currentUser.uid;
                 const card = document.createElement('div'); card.className = 'msg-card';
-                
-                // 【重點修正】：防 XSS 攻擊，並將 \n 強制轉換為 <br> 標籤
-                let safeText = escapeHTML(msg.text || '').replace(/\n/g, '<br>');
 
-                // 解析 Markdown 圖片語法：![image](url)，安全白名單限制為 telegra.ph, imgbb(i.ibb.co), imgur(i.imgur.com), firebase-storage 與 base64 直傳
-                const imgRegex = /!\[.*?\]\((https?:\/\/(?:telegra\.ph\/file\/|i\.ibb\.co\/|i\.imgur\.com\/|firebasestorage\.googleapis\.com\/|.*\.firebasestorage\.app\/)[a-zA-Z0-9_\-\.\/%\?&=\+]+|data:image\/(?:jpeg|png|webp);base64,[a-zA-Z0-9\/\+]+=*)\)/g;
-                safeText = safeText.replace(imgRegex, (match, url) => {
-                    return `<div style="margin-top: 8px;"><img class="chat-img-thumb" src="${escapeHTML(url)}" style="max-width: 100%; max-height: 220px; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.15); display: block; cursor: pointer;" alt="user upload image"></div>`;
-                });
+                const header = document.createElement('div');
+                header.className = 'msg-header';
 
-                card.innerHTML = `<div class="msg-header"><span class="msg-meta">👤 <b>${escapeHTML(msg.author || '匿名玩家')}</b> • 📅 ${escapeHTML(date)}</span>${isOwner ? `<button class="btn-delete" title="刪除留言">🗑️</button>` : ''}</div><div class="msg-text">${safeText}</div>`;
-                card.querySelectorAll('img.chat-img-thumb').forEach(img => {
-                    img.addEventListener('click', () => window.openImageLightbox(img));
-                });
+                const meta = document.createElement('span');
+                meta.className = 'msg-meta';
+                meta.appendChild(document.createTextNode('👤 '));
+                const authorEl = document.createElement('b');
+                authorEl.textContent = msg.author || '匿名玩家';
+                meta.appendChild(authorEl);
+                meta.appendChild(document.createTextNode(` • 📅 ${date}`));
+                header.appendChild(meta);
+
                 if (isOwner) {
-                    card.querySelector('.btn-delete').addEventListener('click', async () => {
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.className = 'btn-delete';
+                    deleteBtn.title = '刪除留言';
+                    deleteBtn.textContent = '🗑️';
+                    deleteBtn.addEventListener('click', async () => {
                         if (await showCustomConfirm("確定要刪除這則留言嗎？")) { try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'messages', msg.id)); } catch (e) {} }
                     });
+                    header.appendChild(deleteBtn);
                 }
+
+                const textEl = document.createElement('div');
+                textEl.className = 'msg-text';
+                appendChatMessageContent(textEl, msg.text || '');
+
+                card.appendChild(header);
+                card.appendChild(textEl);
                 listEl.appendChild(card);
             });
             listEl.scrollTop = 0;
