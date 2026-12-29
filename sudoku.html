@@ -921,7 +921,7 @@
             <h3 id="share-modal-title" style="margin: 0; color: var(--text-title); text-align: center;">上傳至題庫</h3>
             <input type="text" id="share-author" placeholder="建立者 / 你的暱稱 (例: 阿明)" style="width: 100%; box-sizing: border-box; padding: 12px; font-size: 16px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--input-text);">
             <input type="text" id="share-tags" placeholder="題目特徵標註 (例: 困難, WWing)" style="width: 100%; box-sizing: border-box; padding: 12px; font-size: 16px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--input-text);">
-            <input type="url" id="share-academy-url" placeholder="數獨解題學院連結（選填，https://...）" style="width: 100%; box-sizing: border-box; padding: 12px; font-size: 16px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--input-text);">
+            <input type="url" id="share-academy-url" placeholder="數獨解題學院連結（選填，僅版主／授權加註員）" style="display: none; width: 100%; box-sizing: border-box; padding: 12px; font-size: 16px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--input-text);">
             <div style="display: flex; gap: 10px; margin-top: 5px;">
                 <button id="btn-confirm-share" style="flex: 1; padding: 12px 10px; background: #9c27b0; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 15px;">確定分享</button>
                 <button id="btn-cancel-share" style="flex: 1; padding: 12px 10px; background: var(--btn-secondary); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 15px;">取消</button>
@@ -3144,6 +3144,7 @@
                 const isDailyPuzzle = p.id.startsWith('daily_') || String(p.puzzleId).startsWith('D');
                 const isAdmin = isAdminUser();
                 const canEditTag = (isOwner && !isDailyTop) || canEditAllTags();
+                const canEditAcademyLink = canEditAllTags();
                 const canDelete = !isDailyPuzzle && (isOwner || isAdmin);
                 const compCount = p.completionCount || 0; 
                 
@@ -3198,15 +3199,19 @@
                     });
                 }
 
-                // 數獨解題學院雙向連結列（使用 DOM API 安全設定 href）
+                // 數獨解題學院雙向連結列（僅版主與授權加註員可新增／編輯／移除）
                 const safeAcademyUrl = p.academyUrl ? (normalizeExternalUrl(p.academyUrl) || '') : '';
-                if (safeAcademyUrl || canEditTag) {
+                if (safeAcademyUrl || canEditAcademyLink) {
                     const infoEl = card.querySelector('.puzzle-info');
                     if (infoEl) {
                         const academyRow = document.createElement('div');
                         academyRow.className = 'academy-link-row';
 
                         const openEditAcademyModal = async () => {
+                            if (!canEditAllTags()) {
+                                showCustomAlert("❌ 只有版主或授權加註員可以編輯解題學院連結。");
+                                return;
+                            }
                             const inputUrl = await showCustomPrompt(
                                 "請輸入連往「數獨解題學院」的完整網址（留空可移除連結）：",
                                 p.academyUrl || "",
@@ -3237,7 +3242,7 @@
                             linkEl.textContent = '🎓 查看數獨解題學院圖解 ↗';
                             academyRow.appendChild(linkEl);
 
-                            if (canEditTag) {
+                            if (canEditAcademyLink) {
                                 const editLinkBtn = document.createElement('button');
                                 editLinkBtn.type = 'button';
                                 editLinkBtn.className = 'btn-edit-academy-link';
@@ -3246,7 +3251,7 @@
                                 editLinkBtn.addEventListener('click', openEditAcademyModal);
                                 academyRow.appendChild(editLinkBtn);
                             }
-                        } else if (canEditTag) {
+                        } else if (canEditAcademyLink) {
                             const addLinkBtn = document.createElement('button');
                             addLinkBtn.type = 'button';
                             addLinkBtn.className = 'btn-edit-academy-link';
@@ -3354,7 +3359,10 @@
             const diffTag = assessDifficulty(initialBoard); const holesCount = initialBoard.split('0').length - 1; 
             document.getElementById('share-tags').value = `${diffTag}, ${holesCount}洞`;
             const shareAcademyInput = document.getElementById('share-academy-url');
-            if (shareAcademyInput) shareAcademyInput.value = '';
+            if (shareAcademyInput) {
+                shareAcademyInput.value = '';
+                shareAcademyInput.style.display = canEditAllTags() ? '' : 'none';
+            }
             openDialog(document.getElementById('share-modal'));
         });
 
@@ -3389,11 +3397,14 @@
 
             const author = document.getElementById('share-author').value.trim() || '匿名玩家'; 
             const rawTags = document.getElementById('share-tags').value.trim();
-            const rawAcademyUrl = document.getElementById('share-academy-url')?.value || '';
-            const normalizedAcademyUrl = normalizeExternalUrl(rawAcademyUrl);
-            if (normalizedAcademyUrl === null) {
-                showCustomAlert("⚠️ 解題學院連結格式不正確，請輸入以 https:// 或 http:// 開頭的完整網址（或留空）。");
-                return;
+            let normalizedAcademyUrl = '';
+            if (canEditAllTags()) {
+                const rawAcademyUrl = document.getElementById('share-academy-url')?.value || '';
+                normalizedAcademyUrl = normalizeExternalUrl(rawAcademyUrl);
+                if (normalizedAcademyUrl === null) {
+                    showCustomAlert("⚠️ 解題學院連結格式不正確，請輸入以 https:// 或 http:// 開頭的完整網址（或留空）。");
+                    return;
+                }
             }
             const btn = document.getElementById('btn-confirm-share'); btn.textContent = '上傳中...'; btn.disabled = true;
 
