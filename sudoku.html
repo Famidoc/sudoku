@@ -306,6 +306,58 @@
         .btn-delete { background-color: var(--danger-color); color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; margin-right: 5px; font-size: 14px;}
         .btn-delete:hover { opacity: 0.8; }
 
+        /* 數獨解題學院雙向連結樣式 */
+        .academy-link-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 5px;
+        }
+        .academy-link-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: bold;
+            text-decoration: none;
+            color: #1f5c6e;
+            background-color: #e2eff3;
+            border: 1px solid rgba(31, 92, 110, 0.35);
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .academy-link-badge:hover,
+        .academy-link-badge:focus-visible {
+            background-color: #1f5c6e;
+            color: #ffffff;
+        }
+        body.dark-mode .academy-link-badge {
+            color: #8ad3e4;
+            background-color: #1d353c;
+            border-color: rgba(95, 179, 199, 0.45);
+        }
+        body.dark-mode .academy-link-badge:hover,
+        body.dark-mode .academy-link-badge:focus-visible {
+            background-color: #5fb3c7;
+            color: #102026;
+        }
+        .btn-edit-academy-link {
+            background: transparent;
+            border: 1px dashed var(--border-color);
+            color: var(--text-sub);
+            border-radius: 999px;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-edit-academy-link:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
         /* 版主專區與授權加註名單樣式 */
         .role-badge {
             display: inline-block;
@@ -733,6 +785,7 @@
             
             <!-- 任務資訊列 -->
             <div id="game-info-display" style="width: 100%; box-sizing: border-box; font-size: 16px; font-weight: bold; color: var(--primary-color); display: none; text-align: center; margin-bottom: 12px; letter-spacing: 0.5px; background: var(--tab-bg); padding: 8px; border-radius: 8px; border: 1px solid var(--border-color);"></div>
+            <div id="game-academy-link-wrap" style="display: none; text-align: center; margin-bottom: 10px;"></div>
             
             <!-- 控制列 (加入圖案凸顯按鈕) -->
             <div class="controls-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; gap: 8px;">
@@ -868,6 +921,7 @@
             <h3 id="share-modal-title" style="margin: 0; color: var(--text-title); text-align: center;">上傳至題庫</h3>
             <input type="text" id="share-author" placeholder="建立者 / 你的暱稱 (例: 阿明)" style="width: 100%; box-sizing: border-box; padding: 12px; font-size: 16px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--input-text);">
             <input type="text" id="share-tags" placeholder="題目特徵標註 (例: 困難, WWing)" style="width: 100%; box-sizing: border-box; padding: 12px; font-size: 16px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--input-text);">
+            <input type="url" id="share-academy-url" placeholder="數獨解題學院連結（選填，https://...）" style="width: 100%; box-sizing: border-box; padding: 12px; font-size: 16px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--input-text);">
             <div style="display: flex; gap: 10px; margin-top: 5px;">
                 <button id="btn-confirm-share" style="flex: 1; padding: 12px 10px; background: #9c27b0; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 15px;">確定分享</button>
                 <button id="btn-cancel-share" style="flex: 1; padding: 12px 10px; background: var(--btn-secondary); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 15px;">取消</button>
@@ -1173,6 +1227,20 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#039;');
+        }
+
+        function normalizeExternalUrl(raw) {
+            const trimmed = String(raw || '').trim();
+            if (!trimmed) return '';
+            if (trimmed.length > 500) return null;
+            try {
+                const parsed = new URL(trimmed);
+                if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+                if (!parsed.hostname.includes('.') && parsed.hostname !== 'localhost') return null;
+                return parsed.href;
+            } catch (e) {
+                return null;
+            }
         }
 
         async function copyTextToClipboard(text) {
@@ -2324,16 +2392,26 @@
         
         function updateGameInfoUI() {
             const infoEl = document.getElementById('game-info-display');
-            if (initialBoard === "0".repeat(81)) { infoEl.style.display = 'none'; return; }
+            const academyWrap = document.getElementById('game-academy-link-wrap');
+            if (initialBoard === "0".repeat(81)) {
+                infoEl.style.display = 'none';
+                if (academyWrap) {
+                    academyWrap.style.display = 'none';
+                    academyWrap.replaceChildren();
+                }
+                return;
+            }
             
             const holes = initialBoard.split('0').length - 1; 
             const diffFull = assessDifficulty(initialBoard); 
 
             let idDisplay = "";
+            let safeAcademyUrl = "";
             if (currentPuzzleDocId) {
                 const p = globalPuzzles.find(x => x.id === currentPuzzleDocId);
                 if (p) {
                     idDisplay = formatPuzzleId(p.puzzleId) + " | ";
+                    safeAcademyUrl = p.academyUrl ? (normalizeExternalUrl(p.academyUrl) || "") : "";
                 } else if (currentPuzzleDocId.startsWith('daily_')) {
                     idDisplay = "D" + currentPuzzleDocId.replace('daily_', '').replace(/-/g, '') + " | ";
                 }
@@ -2343,6 +2421,22 @@
 
             infoEl.textContent = `🎯 ${idDisplay}${diffFull} (${holes} 洞)`; 
             infoEl.style.display = 'block';
+
+            if (academyWrap) {
+                academyWrap.replaceChildren();
+                if (safeAcademyUrl) {
+                    const linkEl = document.createElement('a');
+                    linkEl.className = 'academy-link-badge';
+                    linkEl.href = safeAcademyUrl;
+                    linkEl.target = '_blank';
+                    linkEl.rel = 'noopener noreferrer';
+                    linkEl.textContent = '🎓 查看此題解題學院圖解 ↗';
+                    academyWrap.appendChild(linkEl);
+                    academyWrap.style.display = 'block';
+                } else {
+                    academyWrap.style.display = 'none';
+                }
+            }
         }
         
         function resetGame() {
@@ -2975,6 +3069,7 @@
 
                 checkAndShowDailyUI(); 
                 applyLibraryFilters(); 
+                if (currentPuzzleDocId) updateGameInfoUI();
             }, (error) => {
                 console.error("讀取題庫失敗:", error);
             });
@@ -3019,7 +3114,8 @@
                 const date1 = new Date(p.timestamp).toLocaleDateString('zh-TW', { month: 'short', day: 'numeric' });
                 const date2 = new Date(p.timestamp).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric' });
                 const formattedId = formatPuzzleId(p.puzzleId);
-								const searchStr = `${formattedId} #${p.puzzleId} ${p.tags || ''} ${p.author || ''} ${date1} ${date2}`.toLowerCase();
+                const academySearch = p.academyUrl ? ' 解題學院 academy' : '';
+								const searchStr = `${formattedId} #${p.puzzleId} ${p.tags || ''} ${p.author || ''} ${date1} ${date2}${academySearch}`.toLowerCase();
                 return !keyword || searchStr.includes(keyword) || (p.puzzleId && p.puzzleId.toString() === keyword);
             });
             filtered.sort((a, b) => {
@@ -3100,6 +3196,67 @@
                             showCustomAlert(`✅ 已複製此題專屬連結！\n${url}`);
                         });
                     });
+                }
+
+                // 數獨解題學院雙向連結列（使用 DOM API 安全設定 href）
+                const safeAcademyUrl = p.academyUrl ? (normalizeExternalUrl(p.academyUrl) || '') : '';
+                if (safeAcademyUrl || canEditTag) {
+                    const infoEl = card.querySelector('.puzzle-info');
+                    if (infoEl) {
+                        const academyRow = document.createElement('div');
+                        academyRow.className = 'academy-link-row';
+
+                        const openEditAcademyModal = async () => {
+                            const inputUrl = await showCustomPrompt(
+                                "請輸入連往「數獨解題學院」的完整網址（留空可移除連結）：",
+                                p.academyUrl || "",
+                                "儲存",
+                                "取消"
+                            );
+                            if (inputUrl === null) return;
+                            const normalized = normalizeExternalUrl(inputUrl);
+                            if (normalized === null) {
+                                showCustomAlert("⚠️ 網址格式不正確，請輸入以 https:// 或 http:// 開頭的完整網址（或留空以移除）。");
+                                return;
+                            }
+                            if (normalized === (p.academyUrl || "")) return;
+                            try {
+                                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'puzzles', p.id), { academyUrl: normalized });
+                            } catch (e) {
+                                console.error("更新解題學院連結失敗:", e);
+                                showCustomAlert("❌ 連結更新失敗：" + (e.message || '請確認網路或雲端權限'));
+                            }
+                        };
+
+                        if (safeAcademyUrl) {
+                            const linkEl = document.createElement('a');
+                            linkEl.className = 'academy-link-badge';
+                            linkEl.href = safeAcademyUrl;
+                            linkEl.target = '_blank';
+                            linkEl.rel = 'noopener noreferrer';
+                            linkEl.textContent = '🎓 查看數獨解題學院圖解 ↗';
+                            academyRow.appendChild(linkEl);
+
+                            if (canEditTag) {
+                                const editLinkBtn = document.createElement('button');
+                                editLinkBtn.type = 'button';
+                                editLinkBtn.className = 'btn-edit-academy-link';
+                                editLinkBtn.title = '編輯解題學院連結';
+                                editLinkBtn.textContent = '✏️ 編輯連結';
+                                editLinkBtn.addEventListener('click', openEditAcademyModal);
+                                academyRow.appendChild(editLinkBtn);
+                            }
+                        } else if (canEditTag) {
+                            const addLinkBtn = document.createElement('button');
+                            addLinkBtn.type = 'button';
+                            addLinkBtn.className = 'btn-edit-academy-link';
+                            addLinkBtn.textContent = '🎓 ＋ 加上解題學院連結';
+                            addLinkBtn.addEventListener('click', openEditAcademyModal);
+                            academyRow.appendChild(addLinkBtn);
+                        }
+
+                        infoEl.appendChild(academyRow);
+                    }
                 }
 
                 // 修改：加上標籤資訊，且等待玩家按開始，才啟動遊戲與計時
@@ -3195,7 +3352,10 @@
             const solCount = checkUniqueSolution(initialBoard);
             if (solCount === 0) { showCustomAlert("⚠️ 無法分享！此題目經檢測「無解」。"); return; } else if (solCount > 1) { showCustomAlert("⚠️ 無法分享！此題目經檢測有「多種解答」。"); return; }
             const diffTag = assessDifficulty(initialBoard); const holesCount = initialBoard.split('0').length - 1; 
-            document.getElementById('share-tags').value = `${diffTag}, ${holesCount}洞`; openDialog(document.getElementById('share-modal'));
+            document.getElementById('share-tags').value = `${diffTag}, ${holesCount}洞`;
+            const shareAcademyInput = document.getElementById('share-academy-url');
+            if (shareAcademyInput) shareAcademyInput.value = '';
+            openDialog(document.getElementById('share-modal'));
         });
 
         document.getElementById('btn-cancel-share').addEventListener('click', () => { closeDialog(document.getElementById('share-modal')); });
@@ -3229,6 +3389,12 @@
 
             const author = document.getElementById('share-author').value.trim() || '匿名玩家'; 
             const rawTags = document.getElementById('share-tags').value.trim();
+            const rawAcademyUrl = document.getElementById('share-academy-url')?.value || '';
+            const normalizedAcademyUrl = normalizeExternalUrl(rawAcademyUrl);
+            if (normalizedAcademyUrl === null) {
+                showCustomAlert("⚠️ 解題學院連結格式不正確，請輸入以 https:// 或 http:// 開頭的完整網址（或留空）。");
+                return;
+            }
             const btn = document.getElementById('btn-confirm-share'); btn.textContent = '上傳中...'; btn.disabled = true;
 
             // 2. 標籤防呆前綴保護
@@ -3248,7 +3414,11 @@
             try {
                 // 1. 寫入題目資料庫
                 const puzzlesRef = collection(db, 'artifacts', appId, 'public', 'data', 'puzzles');
-                await addDoc(puzzlesRef, { board: boardToUpload, author: author, tags: finalTags, timestamp: Date.now(), userId: currentUser.uid, puzzleId: nextPuzzleId });
+                const puzzlePayload = { board: boardToUpload, author: author, tags: finalTags, timestamp: Date.now(), userId: currentUser.uid, puzzleId: nextPuzzleId };
+                if (normalizedAcademyUrl) {
+                    puzzlePayload.academyUrl = normalizedAcademyUrl;
+                }
+                await addDoc(puzzlesRef, puzzlePayload);
                 
                 // 2. 觸發 GAS Webhook (背景寄信)
                 fetch(GAS_WEBHOOK_URL, {
@@ -3271,6 +3441,8 @@
                 closeDialog(document.getElementById('share-modal')); 
                 document.getElementById('share-author').value = ''; 
                 document.getElementById('share-tags').value = '';
+                const shareAcademyReset = document.getElementById('share-academy-url');
+                if (shareAcademyReset) shareAcademyReset.value = '';
                 showCustomAlert("✨ 分享成功！已加入雲端題庫！"); 
                 switchTab('library');
                 
