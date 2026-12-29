@@ -306,6 +306,147 @@
         .btn-delete { background-color: var(--danger-color); color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; margin-right: 5px; font-size: 14px;}
         .btn-delete:hover { opacity: 0.8; }
 
+        /* 版主專區與授權加註名單樣式 */
+        .role-badge {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: bold;
+            border: 1px solid var(--border-color);
+            background: var(--tab-bg);
+            color: var(--primary-color);
+        }
+        .role-badge.role-admin {
+            border-color: #ffb300;
+            color: #e65100;
+            background: #fff8e1;
+        }
+        body.dark-mode .role-badge.role-admin {
+            background: #332700;
+            color: #ffcc80;
+            border-color: #ffa000;
+        }
+        .mod-panel {
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 18px;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--tab-bg);
+            text-align: left;
+        }
+        .mod-panel-title {
+            margin: 0 0 8px 0;
+            font-size: 15px;
+            color: var(--text-title);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .mod-email-hint {
+            display: block;
+            font-size: 12px;
+            color: var(--text-sub);
+            line-height: 1.45;
+            margin-bottom: 8px;
+        }
+        .mod-form-row {
+            display: flex;
+            gap: 8px;
+            align-items: stretch;
+        }
+        .mod-email-input {
+            flex: 1;
+            min-width: 0;
+            padding: 10px;
+            font-size: 14px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--input-bg);
+            color: var(--input-text);
+            box-sizing: border-box;
+        }
+        #moderator-email-input:user-invalid,
+        #moderator-email-input.is-invalid {
+            border-color: var(--danger-color);
+            outline: none;
+        }
+        .field-error-msg {
+            display: none;
+            color: var(--danger-color);
+            font-size: 12px;
+            margin-top: 6px;
+            line-height: 1.4;
+        }
+        :is(#moderator-email-input:user-invalid, #moderator-email-input.is-invalid) + .field-error-msg {
+            display: block;
+        }
+        .btn-mod-add {
+            padding: 10px 12px;
+            background: var(--primary-color);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-mod-add:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .mod-editor-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 12px;
+        }
+        .mod-editor-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--input-bg);
+            font-size: 13px;
+            color: var(--text-main);
+        }
+        .mod-editor-email {
+            word-break: break-all;
+            flex: 1;
+        }
+        .mod-owner-tag {
+            font-size: 11px;
+            font-weight: bold;
+            color: #ff8f00;
+            white-space: nowrap;
+        }
+        .btn-mod-remove {
+            background: transparent;
+            color: var(--danger-color);
+            border: 1px solid var(--danger-color);
+            border-radius: 4px;
+            padding: 3px 8px;
+            font-size: 12px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-mod-remove:hover {
+            background: var(--danger-color);
+            color: #fff;
+        }
+        .mod-empty-hint {
+            font-size: 12px;
+            color: var(--text-sub);
+            padding: 4px 2px;
+        }
+
         /* 原生 <dialog> 模態視窗樣式與 Top-Layer 動畫 */
         dialog.app-dialog {
             padding: 0;
@@ -696,6 +837,20 @@
             <div style="font-size: 12px; color: var(--text-sub); text-align: center; margin-top: 15px;">
                 💡 綜合能力雷達圖會根據您的破關數量、難度挑戰與分享次數即時成長！
             </div>
+            <section id="moderator-panel" class="mod-panel" style="display: none;" aria-labelledby="moderator-panel-title">
+                <h3 id="moderator-panel-title" class="mod-panel-title">🛡️ 版主專區：授權加註名單</h3>
+                <span id="moderator-email-hint" class="mod-email-hint">輸入對方已綁定的 Google 帳號 Email，即可授權對方編輯所有題目的備註／標籤（含 AI 每日出題與他人出題）。</span>
+                <form id="moderator-add-form" novalidate>
+                    <div class="mod-form-row">
+                        <div style="flex: 1; min-width: 0;">
+                            <input type="email" id="moderator-email-input" class="mod-email-input" style="width: 100%;" required autocomplete="email" placeholder="輸入對方 Google Email（例: friend@gmail.com）" aria-describedby="moderator-email-hint" aria-invalid="false">
+                            <div id="moderator-email-error" class="field-error-msg" role="alert"><span role="img" aria-label="錯誤">❌</span> 請輸入有效的 Email 格式（例如 friend@gmail.com）。</div>
+                        </div>
+                        <button type="submit" id="btn-add-moderator" class="btn-mod-add" style="align-self: flex-start;">➕ 新增授權</button>
+                    </div>
+                </form>
+                <div id="moderator-editor-list" class="mod-editor-list"></div>
+            </section>
 						<button id="btn-show-contribution" class="btn-action" style="width: 100%; margin-top: 15px; background: linear-gradient(135deg, #ffb300, #ff8f00); color: white; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">🏆 查看全服綜合貢獻榜</button>
         </div>
 
@@ -831,6 +986,142 @@
 				// 替換為你的 GAS 部署網址
         const GAS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzLtFypdRsk1M8ibU0jnF2Bl7jZrlXtuAaWB6xHOJFF8VMX2jPsTRdjCcMwUQmJIdx-mw/exec";
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'sudoku-hub-1';
+
+        const ADMIN_EMAILS = ['famidoctor@gmail.com'];
+        let authorizedTagEditors = [];
+        let moderatorsUnsubscribe = null;
+        let globalChatMessages = [];
+
+        function getCurrentUserEmail() {
+            if (!currentUser || currentUser.isAnonymous || !currentUser.email) return '';
+            return currentUser.email.trim().toLowerCase();
+        }
+
+        function isAdminUser() {
+            const email = getCurrentUserEmail();
+            return Boolean(email && ADMIN_EMAILS.includes(email));
+        }
+
+        function canEditAllTags() {
+            const email = getCurrentUserEmail();
+            return isAdminUser() || Boolean(email && authorizedTagEditors.includes(email));
+        }
+
+        function loadModeratorsConfig() {
+            if (!currentUser || !db) return;
+            if (typeof moderatorsUnsubscribe === 'function') {
+                moderatorsUnsubscribe();
+                moderatorsUnsubscribe = null;
+            }
+            const modRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'moderators');
+            moderatorsUnsubscribe = onSnapshot(modRef, (docSnap) => {
+                const rawList = (docSnap.exists() && Array.isArray(docSnap.data().tagEditors)) ? docSnap.data().tagEditors : [];
+                const normalized = [];
+                const seen = new Set();
+                rawList.forEach(item => {
+                    if (typeof item !== 'string') return;
+                    const email = item.trim().toLowerCase();
+                    if (!email || ADMIN_EMAILS.includes(email) || seen.has(email)) return;
+                    seen.add(email);
+                    normalized.push(email);
+                });
+                authorizedTagEditors = normalized;
+                if (globalPuzzles.length > 0) applyLibraryFilters();
+                if (document.getElementById('tab-profile')?.classList.contains('active')) {
+                    updateProfileRoleBadge();
+                    renderModeratorPanel();
+                }
+            }, (error) => {
+                console.warn("讀取授權加註名單失敗:", error);
+            });
+        }
+
+        function updateProfileRoleBadge() {
+            const statusEl = document.getElementById('profile-account-status');
+            if (!statusEl) return;
+            const existing = statusEl.querySelector('.role-badge');
+            if (existing) existing.remove();
+            if (isAdminUser()) {
+                const badge = document.createElement('div');
+                badge.className = 'role-badge role-admin';
+                badge.textContent = '👑 版主權限（可為所有題目加註與管理）';
+                statusEl.appendChild(badge);
+            } else if (canEditAllTags()) {
+                const badge = document.createElement('div');
+                badge.className = 'role-badge';
+                badge.textContent = '🏷️ 授權加註員（可為所有題目加註）';
+                statusEl.appendChild(badge);
+            }
+        }
+
+        function renderModeratorPanel() {
+            const panelEl = document.getElementById('moderator-panel');
+            const listEl = document.getElementById('moderator-editor-list');
+            if (!panelEl || !listEl) return;
+            if (!isAdminUser()) {
+                panelEl.style.display = 'none';
+                return;
+            }
+            panelEl.style.display = 'block';
+            listEl.replaceChildren();
+
+            ADMIN_EMAILS.forEach(adminEmail => {
+                const row = document.createElement('div');
+                row.className = 'mod-editor-row';
+                const emailSpan = document.createElement('span');
+                emailSpan.className = 'mod-editor-email';
+                emailSpan.textContent = adminEmail;
+                const tagSpan = document.createElement('span');
+                tagSpan.className = 'mod-owner-tag';
+                tagSpan.textContent = '👑 永久版主';
+                row.appendChild(emailSpan);
+                row.appendChild(tagSpan);
+                listEl.appendChild(row);
+            });
+
+            if (authorizedTagEditors.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'mod-empty-hint';
+                empty.textContent = '目前尚未新增其他授權加註員。';
+                listEl.appendChild(empty);
+                return;
+            }
+
+            authorizedTagEditors.forEach(email => {
+                const row = document.createElement('div');
+                row.className = 'mod-editor-row';
+                const emailSpan = document.createElement('span');
+                emailSpan.className = 'mod-editor-email';
+                emailSpan.textContent = email;
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'btn-mod-remove';
+                removeBtn.textContent = '移除';
+                removeBtn.addEventListener('click', async () => {
+                    if (!isAdminUser()) {
+                        showCustomAlert("❌ 只有版主本人可以管理授權名單。");
+                        return;
+                    }
+                    const ok = await showCustomConfirm(`確定要移除「${email}」的授權加註權限嗎？`);
+                    if (!ok) return;
+                    const nextList = authorizedTagEditors.filter(item => item !== email);
+                    try {
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'moderators'), {
+                            tagEditors: nextList,
+                            updatedAt: Date.now(),
+                            updatedBy: getCurrentUserEmail()
+                        }, { merge: true });
+                        showCustomAlert(`✅ 已移除 ${email} 的授權加註權限。`);
+                    } catch (e) {
+                        console.error("移除授權加註員失敗:", e);
+                        showCustomAlert("❌ 移除失敗：" + (e.message || '請檢查網路或雲端權限'));
+                    }
+                });
+                row.appendChild(emailSpan);
+                row.appendChild(removeBtn);
+                listEl.appendChild(row);
+            });
+        }
 
         let initialBoard = "0".repeat(81);
         let boardState = Array(81).fill('0');
@@ -1363,6 +1654,8 @@
                 statusEl.innerHTML = `狀態：已綁定 Google 帳號<br><span style="font-size:11px; opacity:0.8;">(${escapeHTML(currentUser.email || '')})</span>`;
                 linkBtn.style.display = 'none';
             }
+            updateProfileRoleBadge();
+            renderModeratorPanel();
 
             // 綁定修改暱稱的點擊事件
             document.getElementById('btn-edit-name').addEventListener('click', async () => {
@@ -1420,6 +1713,9 @@
             const provider = new GoogleAuthProvider();
             try {
                 const result = await linkWithPopup(currentUser, provider);
+                currentUser = result.user;
+                applyLibraryFilters();
+                renderChat(globalChatMessages);
                 showCustomAlert(`✅ 成功升級為 Google 帳號！\n歡迎回來，${result.user.displayName || '玩家'}！\n\n您的所有解題與出題戰績已經永久保存囉！`);
                 renderProfile();
             } catch (error) {
@@ -1429,7 +1725,11 @@
                     const confirmLogin = await showCustomConfirm("❌ 綁定失敗：此 Google 帳號之前已經在其他裝置綁定過了！\n\n請問要直接「登入」該帳號，取回舊有的完整戰績嗎？\n(注意：您目前在這個裝置上的「臨時匿名戰績」將會被捨棄)");
                     if (confirmLogin) {
                         try {
-                            await signInWithPopup(auth, provider);
+                            const signInResult = await signInWithPopup(auth, provider);
+                            currentUser = signInResult.user;
+                            applyLibraryFilters();
+                            renderChat(globalChatMessages);
+                            renderProfile();
                             showCustomAlert("✅ 登入成功！已為您切換至專屬的 Google 帳號與戰績！");
                         } catch (e) {
                             showCustomAlert("登入失敗：" + e.message);
@@ -1447,8 +1747,86 @@
             }
         });
 
-        // ==========================================
-        // 每日挑戰與每日課題 Hub 邏輯
+        // 版主專區：綁定新增授權加註員表單事件 (只綁定一次)
+        (function initModeratorForm() {
+            const modForm = document.getElementById('moderator-add-form');
+            const modInput = document.getElementById('moderator-email-input');
+            const modBtn = document.getElementById('btn-add-moderator');
+            if (!modForm || !modInput || !modBtn) return;
+
+            const MOD_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+            const setModEmailInvalid = (isInvalid) => {
+                modInput.classList.toggle('is-invalid', isInvalid);
+                modInput.setAttribute('aria-invalid', isInvalid ? 'true' : 'false');
+                const ids = (modInput.getAttribute('aria-describedby') || '')
+                    .split(/\s+/)
+                    .filter(id => id && id !== 'moderator-email-error');
+                if (isInvalid) ids.push('moderator-email-error');
+                modInput.setAttribute('aria-describedby', ids.join(' '));
+            };
+
+            let hasBlurredModInput = false;
+            modInput.addEventListener('blur', () => {
+                hasBlurredModInput = true;
+                const val = modInput.value.trim();
+                setModEmailInvalid(val.length > 0 && !MOD_EMAIL_REGEX.test(val));
+            });
+            modInput.addEventListener('input', () => {
+                const val = modInput.value.trim();
+                if (!val || MOD_EMAIL_REGEX.test(val)) {
+                    setModEmailInvalid(false);
+                } else if (hasBlurredModInput) {
+                    setModEmailInvalid(true);
+                }
+            });
+
+            modForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!isAdminUser()) {
+                    showCustomAlert("❌ 只有版主本人可以管理授權名單。");
+                    return;
+                }
+                const email = modInput.value.trim().toLowerCase();
+                if (!MOD_EMAIL_REGEX.test(email)) {
+                    hasBlurredModInput = true;
+                    setModEmailInvalid(true);
+                    modInput.focus();
+                    return;
+                }
+                setModEmailInvalid(false);
+
+                if (ADMIN_EMAILS.includes(email)) {
+                    showCustomAlert("此帳號已是永久版主，無需重複加入！");
+                    return;
+                }
+                if (authorizedTagEditors.includes(email)) {
+                    showCustomAlert("此 Email 已在授權名單中！");
+                    return;
+                }
+
+                const originalText = modBtn.textContent;
+                modBtn.disabled = true;
+                modBtn.textContent = '儲存中...';
+                try {
+                    const nextList = [...authorizedTagEditors, email];
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'moderators'), {
+                        tagEditors: nextList,
+                        updatedAt: Date.now(),
+                        updatedBy: getCurrentUserEmail()
+                    }, { merge: true });
+                    modInput.value = '';
+                    hasBlurredModInput = false;
+                    setModEmailInvalid(false);
+                    showCustomAlert(`✅ 已新增授權加註員：\n${email}\n\n對方綁定該 Google 帳號後即可編輯所有題目備註。`);
+                } catch (err) {
+                    console.error("新增授權加註員失敗:", err);
+                    showCustomAlert("❌ 新增失敗：" + (err.message || '請檢查網路或雲端權限'));
+                } finally {
+                    modBtn.disabled = false;
+                    modBtn.textContent = originalText;
+                }
+            });
+        })();
         // ==========================================
         function getDailyTaskPuzzles() {
             if (!globalPuzzles || globalPuzzles.length === 0) return { todayPuzzles: [], classicPuzzles: [] };
@@ -1554,7 +1932,7 @@
             const dateSub = document.getElementById('daily-tasks-date-subtitle');
             const listEl = document.getElementById('daily-tasks-list');
             
-            dateSub.textContent = `日期：${todayStrGlobal} | 全服同步版 v50`;
+            dateSub.textContent = `日期：${todayStrGlobal} | 全服同步版 v51`;
             openDialog(modal);
             listEl.innerHTML = '<div style="text-align: center; padding: 30px; color: var(--text-sub);">⌛ 正在彙整今日課題與英雄榜...</div>';
 
@@ -2173,6 +2551,7 @@
                     }
                 }
                 isFirstChatLoad = false;
+                globalChatMessages = messages;
                 renderChat(messages);
             }, (error) => {});
         }
@@ -2306,6 +2685,7 @@
             messages.forEach(msg => {
                 const date = new Date(msg.timestamp).toLocaleDateString('zh-TW', { month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' });
                 const isOwner = currentUser && msg.userId === currentUser.uid;
+                const canDeleteMsg = isOwner || isAdminUser();
                 const card = document.createElement('div'); card.className = 'msg-card';
 
                 const header = document.createElement('div');
@@ -2320,13 +2700,23 @@
                 meta.appendChild(document.createTextNode(` • 📅 ${date}`));
                 header.appendChild(meta);
 
-                if (isOwner) {
+                if (canDeleteMsg) {
                     const deleteBtn = document.createElement('button');
                     deleteBtn.className = 'btn-delete';
-                    deleteBtn.title = '刪除留言';
+                    deleteBtn.title = isOwner ? '刪除留言' : '版主刪除留言';
                     deleteBtn.textContent = '🗑️';
                     deleteBtn.addEventListener('click', async () => {
-                        if (await showCustomConfirm("確定要刪除這則留言嗎？")) { try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'messages', msg.id)); } catch (e) {} }
+                        const confirmMsg = isOwner
+                            ? "確定要刪除這則留言嗎？"
+                            : `【版主權限】確定要刪除「${msg.author || '匿名玩家'}」的這則留言嗎？`;
+                        if (await showCustomConfirm(confirmMsg)) {
+                            try {
+                                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'messages', msg.id));
+                            } catch (e) {
+                                console.error("刪除留言失敗:", e);
+                                showCustomAlert("❌ 刪除留言失敗：" + (e.message || '請確認網路或雲端權限'));
+                            }
+                        }
                     });
                     header.appendChild(deleteBtn);
                 }
@@ -2654,7 +3044,12 @@
 
             function createCard(p, isDailyTop) {
                 const date = new Date(p.timestamp).toLocaleDateString('zh-TW', { month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' });
-                const isOwner = currentUser && p.userId === currentUser.uid; const compCount = p.completionCount || 0; 
+                const isOwner = currentUser && p.userId === currentUser.uid;
+                const isDailyPuzzle = p.id.startsWith('daily_') || String(p.puzzleId).startsWith('D');
+                const isAdmin = isAdminUser();
+                const canEditTag = (isOwner && !isDailyTop) || canEditAllTags();
+                const canDelete = !isDailyPuzzle && (isOwner || isAdmin);
+                const compCount = p.completionCount || 0; 
                 
                 // 判斷是否已完成 (一般題 check 雲端清單，每日挑戰 check localStorage)
                 const isCompleted = userCompletedPuzzles.includes(p.id) || (p.id === dailyDocId && localStorage.getItem('daily_completed_date') === todayStrGlobal);
@@ -2671,6 +3066,9 @@
                 const baseUrl = window.location.origin + window.location.pathname;
                 const shareUrl = `${baseUrl}?id=${p.puzzleId}`;
 
+                const editTagTitle = (isOwner && !isDailyTop) ? '編輯備註／標籤' : '版主／授權加註';
+                const deleteTitle = isOwner ? '刪除此題' : '版主刪除此題';
+
                 card.innerHTML = `
                     <div class="puzzle-info">
                         ${dailyTitle}
@@ -2681,13 +3079,13 @@
                             </span>
                             <span style="color: var(--text-sub);">|</span>
                             🔖 <span class="tag-text">${escapeHTML(p.tags || '無標籤')}</span>
-                            ${isOwner && !isDailyTop ? `<button class="btn-edit-tag" style="background: none; border: none; cursor: pointer; font-size: 14px; padding: 0 5px;" title="編輯標籤">✏️</button>` : ''}
+                            ${canEditTag ? `<button class="btn-edit-tag" style="background: none; border: none; cursor: pointer; font-size: 14px; padding: 0 5px;" title="${editTagTitle}">✏️</button>` : ''}
                         </div>
                         <div class="puzzle-author">${authorDisplay} • 📅 ${escapeHTML(date)}</div>
                         <div style="font-size: 12px; color: var(--primary-color); margin-top: 4px; font-weight: bold;">🏆 完題人次: ${compCount} 人</div>
                     </div>
                     <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-end;">
-                        <div style="display: flex; gap: 5px;">${isOwner && !isDailyTop ? `<button class="btn-delete" title="刪除此題">🗑️</button>` : ''}<button class="btn-play" style="${playBtnStyle}">${playBtnText}</button></div>
+                        <div style="display: flex; gap: 5px;">${canDelete ? `<button class="btn-delete" title="${deleteTitle}">🗑️</button>` : ''}<button class="btn-play" style="${playBtnStyle}">${playBtnText}</button></div>
                         <button class="btn-outline btn-leaderboard">📊 英雄榜</button>
                     </div>
                 `;
@@ -2724,30 +3122,62 @@
                 });
 
                 card.querySelector('.btn-leaderboard').addEventListener('click', () => openLeaderboard(p.id, p.puzzleId));
-                if (isOwner && !isDailyTop) {
+                if (canEditTag) {
                     const btnEditTag = card.querySelector('.btn-edit-tag');
-                    if (btnEditTag) { 
-                        btnEditTag.addEventListener('click', async () => { 
-                            const newTag = await showCustomPrompt("請輸入新的標籤或特徵：", p.tags); 
-                            if (newTag !== null && newTag.trim() !== p.tags) { 
+                    if (btnEditTag) {
+                        btnEditTag.addEventListener('click', async () => {
+                            const newTag = await showCustomPrompt("請輸入新的備註或特徵標籤：", p.tags || "");
+                            if (newTag !== null && newTag.trim() !== (p.tags || "").trim()) {
                                 const diffTag = assessDifficulty(p.board);
                                 const holesCount = p.board.split('0').length - 1;
                                 const systemPrefix = `${diffTag}, ${holesCount}洞`;
-                                
+
                                 let finalTag = newTag.trim();
-                                if (finalTag === "") {
-                                    finalTag = systemPrefix;
-                                } else if (!finalTag.includes(systemPrefix)) {
-                                    finalTag = `${systemPrefix}, ${finalTag}`;
+                                if (isDailyPuzzle) {
+                                    const dailyPrefixMatch = (p.tags || '').match(/^📅\s*今日挑戰\s*\([^)]*\)/);
+                                    const dailyPrefix = dailyPrefixMatch ? dailyPrefixMatch[0] : `📅 今日挑戰 (${systemPrefix})`;
+                                    if (finalTag === "") {
+                                        finalTag = dailyPrefix;
+                                    } else if (finalTag.includes(dailyPrefix) || /今日挑戰\s*\([^)]*\)/.test(finalTag)) {
+                                        // 已保留今日挑戰前綴，維持使用者編好的完整字串
+                                    } else {
+                                        finalTag = `${dailyPrefix}, ${finalTag}`;
+                                    }
+                                } else {
+                                    if (finalTag === "") {
+                                        finalTag = systemPrefix;
+                                    } else if (!finalTag.includes(systemPrefix)) {
+                                        finalTag = `${systemPrefix}, ${finalTag}`;
+                                    }
                                 }
-                                
-                                try { 
-                                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'puzzles', p.id), { tags: finalTag }); 
-                                } catch (e) {} 
-                            } 
-                        }); 
+
+                                try {
+                                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'puzzles', p.id), { tags: finalTag });
+                                } catch (e) {
+                                    console.error("更新備註失敗:", e);
+                                    showCustomAlert("❌ 備註更新失敗：" + (e.message || '請確認網路或雲端權限'));
+                                }
+                            }
+                        });
                     }
-                    card.querySelector('.btn-delete').addEventListener('click', async () => { if (await showCustomConfirm("確定要從雲端題庫中刪除這道題目嗎？")) { try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'puzzles', p.id)); } catch (e) {} } });
+                }
+                if (canDelete) {
+                    const btnDelete = card.querySelector('.btn-delete');
+                    if (btnDelete) {
+                        btnDelete.addEventListener('click', async () => {
+                            const confirmMsg = isOwner
+                                ? "確定要從雲端題庫中刪除這道題目嗎？"
+                                : `【版主權限】確定要刪除題號 ${formatPuzzleId(p.puzzleId)}（作者：${p.author || '匿名'}）嗎？`;
+                            if (await showCustomConfirm(confirmMsg)) {
+                                try {
+                                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'puzzles', p.id));
+                                } catch (e) {
+                                    console.error("刪除題目失敗:", e);
+                                    showCustomAlert("❌ 刪除題目失敗：" + (e.message || '請確認網路或雲端權限'));
+                                }
+                            }
+                        });
+                    }
                 }
                 listEl.appendChild(card);
             }
@@ -2987,7 +3417,7 @@
                             }
                         });
 
-                        loadSharedLibrary(); loadChatMessages(); updateAndFetchVisitorStats(); initDailyPuzzle();
+                        loadModeratorsConfig(); loadSharedLibrary(); loadChatMessages(); updateAndFetchVisitorStats(); initDailyPuzzle();
                         if (document.getElementById('tab-profile').classList.contains('active')) renderProfile();
                     } else {
                         try {
