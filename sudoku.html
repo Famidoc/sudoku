@@ -941,6 +941,22 @@
         </div>
     </dialog>
 
+    <dialog id="academy-links-modal" class="app-dialog" closedby="any" aria-labelledby="academy-links-modal-title">
+        <div class="modal-content">
+            <h3 id="academy-links-modal-title" style="margin: 0 0 8px 0; color: var(--text-title); text-align: center;">🎓 編輯數獨解題學院連結</h3>
+            <p id="academy-links-modal-subtitle" style="margin: 0 0 8px 0; font-size: 13px; color: var(--text-sub); text-align: center;"></p>
+            <p style="margin: 0 0 10px 0; font-size: 12px; color: var(--text-sub); line-height: 1.5;">
+                每行一筆連結，支援「<code>標籤 | 網址</code>」或純網址（留空可清除全部連結）：<br>
+                例：<code>學院題04[區塊指向法] | https://famidoc.github.io/sudoku-academy/?puzzle=...</code>
+            </p>
+            <textarea id="academy-links-textarea" rows="6" autofocus placeholder="每行輸入一筆：標籤 | https://..." style="width: 100%; box-sizing: border-box; padding: 10px; font-size: 13px; line-height: 1.45; border-radius: 6px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--input-text); resize: vertical; font-family: inherit;"></textarea>
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px;">
+                <button type="button" id="btn-academy-links-cancel" style="padding: 10px 16px; background-color: var(--btn-secondary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">取消</button>
+                <button type="button" id="btn-academy-links-save" style="padding: 10px 18px; background-color: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">儲存</button>
+            </div>
+        </div>
+    </dialog>
+
     <dialog id="leaderboard-submit-modal" class="app-dialog" closedby="any" aria-labelledby="lb-submit-title">
         <div class="modal-content" style="text-align: center;">
             <h3 id="lb-submit-title" style="margin: 0; color: var(--text-title);">🎉 恭喜完題！</h3>
@@ -1243,6 +1259,61 @@
             }
         }
 
+        function normalizeAcademyLinks(puzzle) {
+            const out = [];
+            const seen = new Set();
+            if (Array.isArray(puzzle?.academyLinks) && puzzle.academyLinks.length > 0) {
+                for (const item of puzzle.academyLinks) {
+                    const url = normalizeExternalUrl(item?.url);
+                    if (!url || seen.has(url)) continue;
+                    seen.add(url);
+                    const label = String(item?.label || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 40);
+                    out.push({ label, url });
+                    if (out.length >= 12) break;
+                }
+            }
+            if (out.length === 0 && puzzle?.academyUrl) {
+                const url = normalizeExternalUrl(puzzle.academyUrl);
+                if (url) out.push({ label: '', url });
+            }
+            return out;
+        }
+
+        function parseAcademyLinksText(rawText) {
+            const lines = String(rawText || '').split(/\r?\n/);
+            const links = [];
+            const seen = new Set();
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                let label = '';
+                let rawUrl = line;
+                const pipeIdx = line.indexOf('|');
+                if (pipeIdx !== -1) {
+                    label = line.slice(0, pipeIdx).replace(/[\r\n]+/g, ' ').trim().slice(0, 40);
+                    rawUrl = line.slice(pipeIdx + 1).trim();
+                }
+                const url = normalizeExternalUrl(rawUrl);
+                if (!url) {
+                    return {
+                        ok: false,
+                        message: `⚠️ 第 ${i + 1} 行網址格式不正確，請使用「標籤 | https://...」或完整 https:// 網址。`
+                    };
+                }
+                if (seen.has(url)) continue;
+                seen.add(url);
+                links.push({ label, url });
+                if (links.length >= 12) break;
+            }
+            return { ok: true, links };
+        }
+
+        function formatAcademyLinksText(links) {
+            return (Array.isArray(links) ? links : [])
+                .map((item) => (item.label ? `${item.label} | ${item.url}` : item.url))
+                .join('\n');
+        }
+
         async function copyTextToClipboard(text) {
             if (navigator.clipboard && window.isSecureContext) {
                 try {
@@ -1419,6 +1490,59 @@
 
         function showCustomPrompt(message, defaultText = "", confirmText = "確定", cancelText = "取消") {
             return openCustomModal({ message, btnConfirmText: confirmText, btnCancelText: cancelText, inputDefault: defaultText });
+        }
+
+        let activeAcademyLinksResolver = null;
+        function openAcademyLinksModal(puzzleTitle, currentLinks = []) {
+            const modal = document.getElementById('academy-links-modal');
+            const subtitle = document.getElementById('academy-links-modal-subtitle');
+            const textarea = document.getElementById('academy-links-textarea');
+            const btnSave = document.getElementById('btn-academy-links-save');
+            const btnCancel = document.getElementById('btn-academy-links-cancel');
+            if (!modal || !textarea || !btnSave || !btnCancel) return Promise.resolve(null);
+
+            if (activeAcademyLinksResolver) {
+                const prev = activeAcademyLinksResolver;
+                activeAcademyLinksResolver = null;
+                if (modal.open) modal.close();
+                prev(null);
+            }
+
+            return new Promise((resolve) => {
+                activeAcademyLinksResolver = resolve;
+                if (subtitle) subtitle.textContent = `題號 ${puzzleTitle}`;
+                textarea.value = formatAcademyLinksText(currentLinks);
+
+                let pendingResult = null;
+                const onClose = () => {
+                    modal.returnValue = '';
+                    modal.removeEventListener('close', onClose);
+                    btnSave.removeEventListener('click', onSave);
+                    btnCancel.removeEventListener('click', onCancel);
+                    if (activeAcademyLinksResolver === resolve) {
+                        activeAcademyLinksResolver = null;
+                        resolve(pendingResult);
+                    }
+                };
+                const onSave = () => {
+                    const parsed = parseAcademyLinksText(textarea.value);
+                    if (!parsed.ok) {
+                        showCustomAlert(parsed.message);
+                        return;
+                    }
+                    pendingResult = parsed.links;
+                    closeDialog(modal, 'save');
+                };
+                const onCancel = () => {
+                    pendingResult = null;
+                    closeDialog(modal, 'cancel');
+                };
+
+                modal.addEventListener('close', onClose);
+                btnSave.addEventListener('click', onSave);
+                btnCancel.addEventListener('click', onCancel);
+                openDialog(modal);
+            });
         }
 
         // ==========================================
@@ -2406,12 +2530,12 @@
             const diffFull = assessDifficulty(initialBoard); 
 
             let idDisplay = "";
-            let safeAcademyUrl = "";
+            let academyLinks = [];
             if (currentPuzzleDocId) {
                 const p = globalPuzzles.find(x => x.id === currentPuzzleDocId);
                 if (p) {
                     idDisplay = formatPuzzleId(p.puzzleId) + " | ";
-                    safeAcademyUrl = p.academyUrl ? (normalizeExternalUrl(p.academyUrl) || "") : "";
+                    academyLinks = normalizeAcademyLinks(p);
                 } else if (currentPuzzleDocId.startsWith('daily_')) {
                     idDisplay = "D" + currentPuzzleDocId.replace('daily_', '').replace(/-/g, '') + " | ";
                 }
@@ -2424,15 +2548,20 @@
 
             if (academyWrap) {
                 academyWrap.replaceChildren();
-                if (safeAcademyUrl) {
-                    const linkEl = document.createElement('a');
-                    linkEl.className = 'academy-link-badge';
-                    linkEl.href = safeAcademyUrl;
-                    linkEl.target = '_blank';
-                    linkEl.rel = 'noopener noreferrer';
-                    linkEl.textContent = '🎓 查看此題解題學院圖解 ↗';
-                    academyWrap.appendChild(linkEl);
-                    academyWrap.style.display = 'block';
+                if (academyLinks.length > 0) {
+                    for (const item of academyLinks) {
+                        const linkEl = document.createElement('a');
+                        linkEl.className = 'academy-link-badge';
+                        linkEl.href = item.url;
+                        linkEl.target = '_blank';
+                        linkEl.rel = 'noopener noreferrer';
+                        linkEl.textContent = item.label ? `🎓 ${item.label} ↗` : '🎓 查看此題解題學院圖解 ↗';
+                        academyWrap.appendChild(linkEl);
+                    }
+                    academyWrap.style.display = 'flex';
+                    academyWrap.style.flexWrap = 'wrap';
+                    academyWrap.style.justifyContent = 'center';
+                    academyWrap.style.gap = '6px';
                 } else {
                     academyWrap.style.display = 'none';
                 }
@@ -3114,7 +3243,8 @@
                 const date1 = new Date(p.timestamp).toLocaleDateString('zh-TW', { month: 'short', day: 'numeric' });
                 const date2 = new Date(p.timestamp).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric' });
                 const formattedId = formatPuzzleId(p.puzzleId);
-                const academySearch = p.academyUrl ? ' 解題學院 academy' : '';
+                const pAcademyLinks = normalizeAcademyLinks(p);
+                const academySearch = pAcademyLinks.length > 0 ? ' 解題學院 academy ' + pAcademyLinks.map(l => l.label).join(' ') : '';
 								const searchStr = `${formattedId} #${p.puzzleId} ${p.tags || ''} ${p.author || ''} ${date1} ${date2}${academySearch}`.toLowerCase();
                 return !keyword || searchStr.includes(keyword) || (p.puzzleId && p.puzzleId.toString() === keyword);
             });
@@ -3199,9 +3329,9 @@
                     });
                 }
 
-                // 數獨解題學院雙向連結列（僅版主與授權加註員可新增／編輯／移除）
-                const safeAcademyUrl = p.academyUrl ? (normalizeExternalUrl(p.academyUrl) || '') : '';
-                if (safeAcademyUrl || canEditAcademyLink) {
+                // 數獨解題學院雙向連結列（僅版主與授權加註員可新增／編輯／移除，支援多筆連結）
+                const academyLinks = normalizeAcademyLinks(p);
+                if (academyLinks.length > 0 || canEditAcademyLink) {
                     const infoEl = card.querySelector('.puzzle-info');
                     if (infoEl) {
                         const academyRow = document.createElement('div');
@@ -3212,35 +3342,29 @@
                                 showCustomAlert("❌ 只有版主或授權加註員可以編輯解題學院連結。");
                                 return;
                             }
-                            const inputUrl = await showCustomPrompt(
-                                "請輸入連往「數獨解題學院」的完整網址（留空可移除連結）：",
-                                p.academyUrl || "",
-                                "儲存",
-                                "取消"
-                            );
-                            if (inputUrl === null) return;
-                            const normalized = normalizeExternalUrl(inputUrl);
-                            if (normalized === null) {
-                                showCustomAlert("⚠️ 網址格式不正確，請輸入以 https:// 或 http:// 開頭的完整網址（或留空以移除）。");
-                                return;
-                            }
-                            if (normalized === (p.academyUrl || "")) return;
+                            const nextLinks = await openAcademyLinksModal(formatPuzzleId(p.puzzleId), academyLinks);
+                            if (nextLinks === null) return;
                             try {
-                                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'puzzles', p.id), { academyUrl: normalized });
+                                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'puzzles', p.id), {
+                                    academyLinks: nextLinks,
+                                    academyUrl: nextLinks[0]?.url || ''
+                                });
                             } catch (e) {
                                 console.error("更新解題學院連結失敗:", e);
                                 showCustomAlert("❌ 連結更新失敗：" + (e.message || '請確認網路或雲端權限'));
                             }
                         };
 
-                        if (safeAcademyUrl) {
-                            const linkEl = document.createElement('a');
-                            linkEl.className = 'academy-link-badge';
-                            linkEl.href = safeAcademyUrl;
-                            linkEl.target = '_blank';
-                            linkEl.rel = 'noopener noreferrer';
-                            linkEl.textContent = '🎓 查看數獨解題學院圖解 ↗';
-                            academyRow.appendChild(linkEl);
+                        if (academyLinks.length > 0) {
+                            for (const item of academyLinks) {
+                                const linkEl = document.createElement('a');
+                                linkEl.className = 'academy-link-badge';
+                                linkEl.href = item.url;
+                                linkEl.target = '_blank';
+                                linkEl.rel = 'noopener noreferrer';
+                                linkEl.textContent = item.label ? `🎓 ${item.label} ↗` : '🎓 查看數獨解題學院圖解 ↗';
+                                academyRow.appendChild(linkEl);
+                            }
 
                             if (canEditAcademyLink) {
                                 const editLinkBtn = document.createElement('button');
@@ -3428,6 +3552,7 @@
                 const puzzlePayload = { board: boardToUpload, author: author, tags: finalTags, timestamp: Date.now(), userId: currentUser.uid, puzzleId: nextPuzzleId };
                 if (normalizedAcademyUrl) {
                     puzzlePayload.academyUrl = normalizedAcademyUrl;
+                    puzzlePayload.academyLinks = [{ label: '', url: normalizedAcademyUrl }];
                 }
                 await addDoc(puzzlesRef, puzzlePayload);
                 
