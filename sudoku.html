@@ -577,6 +577,9 @@
         #qrcode-modal > .modal-content {
             width: min(90vw, 300px);
         }
+        #line-group-modal > .modal-content {
+            width: min(92vw, 340px);
+        }
         #daily-popup-modal > .modal-content {
             width: min(90vw, 320px);
         }
@@ -844,7 +847,7 @@
         <!-- 頁籤 4: 留言板 -->
         <div id="tab-chat" class="tab-content">
             <div style="width: 100%; text-align: left; margin-bottom: 10px; font-weight: bold; color: var(--primary-color);">社群留言板：</div>
-            <a href="https://line.me/R/ti/g/1dQ5B38mFa" target="_blank" rel="noopener noreferrer" style="display: block; width: 100%; background-color: #00B900; color: white; text-align: center; padding: 12px 0; border-radius: 6px; font-weight: bold; text-decoration: none; margin-bottom: 15px; letter-spacing: 1px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">💬 點此加入 LINE 討論群組</a>
+            <a id="btn-join-line-group" href="https://line.me/R/ti/g/1dQ5B38mFa" target="_blank" rel="noopener noreferrer" style="display: block; width: 100%; background-color: #00B900; color: white; text-align: center; padding: 12px 0; border-radius: 6px; font-weight: bold; text-decoration: none; margin-bottom: 15px; letter-spacing: 1px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">💬 點此加入 LINE 討論群組</a>
             <div id="chat-list" class="list-container" style="height: 330px;"><div style="text-align: center; padding: 20px;">載入留言中...</div></div>
             <div class="chat-input-area" style="flex-direction: column; gap: 8px;">
                 <div style="display: flex; gap: 8px; width: 100%; align-items: flex-start;">
@@ -1000,6 +1003,24 @@
                 <button id="btn-copy-url" style="flex: 1; padding: 10px; background: var(--primary-color); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">複製網址</button>
                 <button id="btn-close-qrcode" style="flex: 1; padding: 10px; background: var(--btn-secondary); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">關閉</button>
             </div>
+        </div>
+    </dialog>
+
+    <dialog id="line-group-modal" class="app-dialog" closedby="any" aria-labelledby="line-group-modal-title">
+        <div class="modal-content" style="text-align: center; padding: 26px 20px;">
+            <h3 id="line-group-modal-title" style="margin: 0 0 12px 0; color: #009c00;">💬 加入 LINE 討論群組</h3>
+            <div style="background: white; padding: 10px; border-radius: 10px; display: inline-block; margin-bottom: 12px; border: 1px solid var(--border-color);">
+                <svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 33 33" shape-rendering="crispEdges" role="img" aria-label="LINE 討論群組 QR Code" style="display: block;"><path fill="#ffffff" d="M0 0h33v33H0z"/><path stroke="#007a00" d="M2 2.5h7m8 0h5m2 0h7M2 3.5h1m5 0h1m3 0h1m6 0h1m2 0h1m1 0h1m5 0h1M2 4.5h1m1 0h3m1 0h1m1 0h1m5 0h1m1 0h1m2 0h2m1 0h1m1 0h3m1 0h1M2 5.5h1m1 0h3m1 0h1m1 0h1m1 0h1m5 0h3m3 0h1m1 0h3m1 0h1M2 6.5h1m1 0h3m1 0h1m1 0h1m3 0h4m3 0h2m1 0h1m1 0h3m1 0h1M2 7.5h1m5 0h1m1 0h2m3 0h4m1 0h1m1 0h1m1 0h1m5 0h1M2 8.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M10 9.5h1m2 0h3m1 0h1m3 0h2M2 10.5h1m1 0h5m4 0h2m1 0h2m1 0h1m1 0h1m2 0h5M3 11.5h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h2m2 0h2m1 0h2m1 0h2m1 0h1m3 0h1M2 12.5h1m2 0h2m1 0h2m2 0h2m8 0h1m1 0h3M3 13.5h1m1 0h3m1 0h2m5 0h1m1 0h1m1 0h1m2 0h5m1 0h1M4 14.5h3m1 0h1m1 0h1m1 0h2m7 0h1m5 0h2M2 15.5h2m1 0h1m1 0h1m2 0h1m3 0h4m3 0h6m3 0h1M6 16.5h1m1 0h1m2 0h1m1 0h1m1 0h4m1 0h1m3 0h1m2 0h2M3 17.5h3m1 0h1m1 0h1m2 0h1m1 0h2m1 0h1m4 0h1m2 0h1m3 0h1M2 18.5h2m1 0h1m2 0h7m1 0h2m1 0h2m1 0h1m4 0h2M2 19.5h2m2 0h2m1 0h4m5 0h1m2 0h6m1 0h1m1 0h1M2 20.5h1m2 0h1m2 0h2m3 0h1m3 0h1m4 0h1m2 0h2m1 0h1M2 21.5h1m1 0h1m1 0h2m1 0h6m1 0h1m1 0h1m2 0h2m6 0h1M2 22.5h1m1 0h1m3 0h2m1 0h1m2 0h1m2 0h1m3 0h6m1 0h3M10 23.5h3m1 0h5m1 0h1m1 0h1m3 0h5M2 24.5h7m2 0h2m2 0h8m1 0h1m1 0h3M2 25.5h1m5 0h1m1 0h1m2 0h1m1 0h1m1 0h2m1 0h1m1 0h1m3 0h1M2 26.5h1m1 0h3m1 0h1m1 0h3m3 0h1m2 0h2m1 0h5m1 0h2M2 27.5h1m1 0h3m1 0h1m1 0h1m1 0h4m2 0h1m3 0h2m3 0h4M2 28.5h1m1 0h3m1 0h1m1 0h2m1 0h2m1 0h2m1 0h2m2 0h7M2 29.5h1m5 0h1m3 0h1m1 0h4m3 0h1m2 0h1m1 0h2m1 0h1M2 30.5h7m1 0h1m1 0h2m2 0h1m1 0h4m2 0h2m2 0h1"/></svg>
+            </div>
+            <p style="font-size: 12.5px; color: var(--text-main); background: rgba(0, 185, 0, 0.08); border: 1px solid rgba(0, 185, 0, 0.25); border-radius: 8px; padding: 10px 12px; margin: 0 0 10px 0; text-align: left; line-height: 1.55;">
+                💻 電腦版 LINE 無法直接透過瀏覽器加入群組。請用<strong>手機開啟 LINE 掃描上方 QR Code</strong> 加入（加入後電腦版會自動同步）；或先複製連結貼到電腦版 LINE「Keep 筆記」，再到手機點擊加入。
+            </p>
+            <p style="font-size: 12px; color: var(--text-sub); margin: 0 0 14px 0; word-break: break-all; font-family: monospace;">https://line.me/R/ti/g/1dQ5B38mFa</p>
+            <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                <button id="btn-copy-line-url" type="button" style="flex: 1; padding: 10px; background: #00B900; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">複製邀請連結</button>
+                <a id="btn-open-line-direct" href="https://line.me/R/ti/g/1dQ5B38mFa" target="_blank" rel="noopener noreferrer" style="flex: 1; padding: 10px; background: var(--primary-color); color: white; border: none; border-radius: 6px; font-weight: bold; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;">直接開啟</a>
+            </div>
+            <button id="btn-close-line-modal" type="button" style="width: 100%; padding: 9px; background: var(--btn-secondary); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">關閉</button>
         </div>
     </dialog>
 
@@ -2750,6 +2771,43 @@
                 showCustomAlert("✅ 已複製平台網址！\n趕快貼上分享給朋友吧！");
             } else {
                 showCustomAlert("複製失敗，請手動複製：" + url);
+            }
+        });
+
+        // ==========================================
+        // LINE 討論群組智慧分流（手機直開 / 電腦彈出 QR Code）
+        // ==========================================
+        const LINE_GROUP_URL = "https://line.me/R/ti/g/1dQ5B38mFa";
+        function isMobileDevice() {
+            if (navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean') {
+                return navigator.userAgentData.mobile;
+            }
+            const ua = navigator.userAgent || '';
+            if (/Android|iPhone|iPod|Windows Phone|IEMobile|Opera Mini|Mobile/i.test(ua)) return true;
+            if (/iPad/i.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1)) return true;
+            return false;
+        }
+
+        document.getElementById('btn-join-line-group')?.addEventListener('click', (e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            if (!isMobileDevice()) {
+                e.preventDefault();
+                openDialog(document.getElementById('line-group-modal'));
+            }
+        });
+
+        document.getElementById('btn-close-line-modal')?.addEventListener('click', () => {
+            closeDialog(document.getElementById('line-group-modal'));
+        });
+
+        document.getElementById('btn-copy-line-url')?.addEventListener('click', async (e) => {
+            const btn = e.currentTarget;
+            if (await copyTextToClipboard(LINE_GROUP_URL)) {
+                const origText = btn.textContent;
+                btn.textContent = '✅ 已複製連結';
+                setTimeout(() => { btn.textContent = origText; }, 1800);
+            } else {
+                showCustomAlert("複製失敗，請手動複製：" + LINE_GROUP_URL);
             }
         });
 
