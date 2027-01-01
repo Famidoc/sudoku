@@ -160,6 +160,13 @@
         #btn-show-qrcode { background: transparent; border: none; cursor: pointer; padding: 5px; position: absolute; left: 0; top: 4px; color: var(--text-title); transition: transform 0.2s; display: flex; align-items: center; justify-content: center; }
         #btn-show-qrcode:hover { transform: scale(1.1); }
 
+        .header-links { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+        .header-pill-link { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; text-decoration: none; border-radius: 15px; font-size: 12px; font-weight: bold; transition: background-color 0.2s, transform 0.15s; }
+        .header-pill-link:hover { transform: translateY(-1px); }
+        .header-guide-link { background-color: var(--tab-bg); color: var(--primary-color); border: 1px solid var(--primary-color); }
+        .header-line-link { background-color: #00B900; color: #ffffff; border: 1px solid #00B900; box-shadow: 0 1px 3px rgba(0, 185, 0, 0.22); }
+        .header-line-link:hover { background-color: #009c00; border-color: #009c00; }
+
         .main-card { background: var(--card-bg); border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); width: 100%; max-width: 450px; overflow: hidden; margin-bottom: 20px; transition: background-color 0.3s; }
         
         /* 頁籤系統 */
@@ -737,10 +744,16 @@
         <div class="header-center">
             <h1 style="margin: 0;">數獨共享平台</h1>
             <div class="subtitle" style="margin-bottom: 0; margin-top: 5px;">AI 掃描器 ✕ 雲端題庫</div>
-            <!-- 安裝與使用指南連結按鈕 -->
-            <a href="https://docs.google.com/document/d/1RzZ1cq5DNTTQuuyMJNlExJCQbdyr2eSGdbbyyE6JYhA/edit?usp=sharing" target="_blank" rel="noopener noreferrer" style="display: inline-block; margin-top: 4px; padding: 4px 12px; background-color: var(--tab-bg); color: var(--primary-color); border: 1px solid var(--primary-color); text-decoration: none; border-radius: 15px; font-size: 12px; font-weight: bold; transition: all 0.2s;">
-                📖 安裝與使用指南
-            </a>
+            <div class="header-links">
+                <!-- 安裝與使用指南連結按鈕 -->
+                <a href="https://docs.google.com/document/d/1RzZ1cq5DNTTQuuyMJNlExJCQbdyr2eSGdbbyyE6JYhA/edit?usp=sharing" target="_blank" rel="noopener noreferrer" class="header-pill-link header-guide-link">
+                    📖 安裝與使用指南
+                </a>
+                <!-- LINE 討論群組連結按鈕 -->
+                <a id="btn-header-line-group" href="https://line.me/R/ti/g/1dQ5B38mFa" target="_blank" rel="noopener noreferrer" class="header-pill-link header-line-link js-line-group-link" title="加入 LINE 討論群組">
+                    💬 LINE 討論群組
+                </a>
+            </div>
         </div>
         
         <!-- 主題切換按鈕 -->
@@ -847,7 +860,7 @@
         <!-- 頁籤 4: 留言板 -->
         <div id="tab-chat" class="tab-content">
             <div style="width: 100%; text-align: left; margin-bottom: 10px; font-weight: bold; color: var(--primary-color);">社群留言板：</div>
-            <a id="btn-join-line-group" href="https://line.me/R/ti/g/1dQ5B38mFa" target="_blank" rel="noopener noreferrer" style="display: block; width: 100%; background-color: #00B900; color: white; text-align: center; padding: 12px 0; border-radius: 6px; font-weight: bold; text-decoration: none; margin-bottom: 15px; letter-spacing: 1px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">💬 點此加入 LINE 討論群組</a>
+            <a id="btn-join-line-group" class="js-line-group-link" href="https://line.me/R/ti/g/1dQ5B38mFa" target="_blank" rel="noopener noreferrer" style="display: block; width: 100%; background-color: #00B900; color: white; text-align: center; padding: 12px 0; border-radius: 6px; font-weight: bold; text-decoration: none; margin-bottom: 15px; letter-spacing: 1px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">💬 點此加入 LINE 討論群組</a>
             <div id="chat-list" class="list-container" style="height: 330px;"><div style="text-align: center; padding: 20px;">載入留言中...</div></div>
             <div class="chat-input-area" style="flex-direction: column; gap: 8px;">
                 <div style="display: flex; gap: 8px; width: 100%; align-items: flex-start;">
@@ -2788,12 +2801,14 @@
             return false;
         }
 
-        document.getElementById('btn-join-line-group')?.addEventListener('click', (e) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-            if (!isMobileDevice()) {
-                e.preventDefault();
-                openDialog(document.getElementById('line-group-modal'));
-            }
+        document.querySelectorAll('.js-line-group-link').forEach((link) => {
+            link.addEventListener('click', (e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                if (!isMobileDevice()) {
+                    e.preventDefault();
+                    openDialog(document.getElementById('line-group-modal'));
+                }
+            });
         });
 
         document.getElementById('btn-close-line-modal')?.addEventListener('click', () => {
